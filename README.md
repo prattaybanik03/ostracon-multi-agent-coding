@@ -59,8 +59,8 @@ We asked two questions. Does a pipeline of specialised agents, with a loop that 
 and a loop that redesigns the plan, solve more coding tasks than one model call? And when the system
 says its own output is done, how often is it right?
 
-After our run we found the research below, which points the same way. We did not know it when we
-designed the study, so it did not shape it. The results section says where each setting differs.
+We found Anthropic's report, and the research below, only after our run, so none of it shaped the
+study. The research points the same way; the results section says where each setting differs.
 
 - **Cemri et al.** [3] open with the observation that multi-agent gains "on popular benchmarks are
   often minimal", citing other work, and name weak task verification as one of three failure types.
@@ -340,7 +340,7 @@ results file; the guardrail limits are constants in [`ostracon/budget.py`](ostra
 
 More fresh tasks and several seeds would show whether the single call's lead is real. A stronger
 model may use repair feedback better, and tests checked against something other than the same spec
-may make the shipped label worth trusting. The next experiment is planned and has not been run: give
+may make the shipped label worth trusting. A natural next experiment, not run here: give
 the single call B3's token budget, by sampling several answers and keeping one that passes its own
 tests, and compare it with B3 on a new fresh task set over several seeds, reporting how often the
 shipped label is right next to tasks solved.
