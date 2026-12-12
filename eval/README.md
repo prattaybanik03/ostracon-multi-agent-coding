@@ -7,7 +7,7 @@
 | `tasks/fresh48.json` | The 48 held-out tasks of the final run: id, tier, prompt and sealed reference tests (8 simple, 16 moderate, 12 difficult, 12 edge). |
 | `results/final_fresh48.json` | The final run: one row per task and configuration (144 rows), with the trace, routing decisions, generated code and sealed-test score of each run. |
 | `results/analysis.py` | Prints the descriptive tables of the final run from `final_fresh48.json`. |
-| `results/analysis_output.txt` | Its saved output, the source of every number in the top-level README. |
+| `results/analysis_output.txt` | Its saved output, the source of every result figure in the top-level README. The run settings that README quotes (model, seed, budget, task-file hash, commit, run time) come from `meta` in `final_fresh48.json`. |
 
 `tasks/fresh48.json` is byte for byte the task file the final run used: its SHA-256,
 `80044c909b01bdaabbdfac1553227a4ed8d8d50682e7f43afe3f1fd2769bce3d`, is `meta.task_set_sha256` in
