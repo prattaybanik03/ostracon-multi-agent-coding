@@ -78,7 +78,8 @@ class ToolSpec:
     examples: list[Example] = field(default_factory=list)
     ambiguity: float = 0.0
     clarifications: list[str] = field(default_factory=list)
-    # The user's words exactly, attached by code (never by the model); see nodes.source_request.
+    # The user's words exactly, attached by code (never by the model);
+    # see guardrails.plan_gate.source_request.
     request: str = ""
 
     def to_dict(self) -> dict[str, Any]:

@@ -84,7 +84,7 @@ def test_a_python_dict_reply_or_a_bare_path_mapping_is_still_read():
 # --- the entry point is never thrown away as off-plan ------------------------------------------
 
 def test_plan_paths_without_the_package_prefix_are_moved_into_tool():
-    from ostracon.nodes import normalise_plan_files
+    from ostracon.guardrails.plan_gate import normalise_plan_files
     assert normalise_plan_files({"charcount.py": "logic", "__main__.py": "entry"}) == {
         "tool/charcount.py": "logic", "tool/__main__.py": "entry"}
     assert "tool/__main__.py" in normalise_plan_files({"tool/core.py": "x"})
@@ -93,7 +93,7 @@ def test_plan_paths_without_the_package_prefix_are_moved_into_tool():
 
 def test_the_developers_entry_point_survives_a_plan_that_named_files_without_tool():
     # Regression: with a perfect test suite, 11 of 31 B3 runs lost tool/__main__.py this way.
-    from ostracon.nodes import split_off_plan
+    from ostracon.guardrails.plan_gate import split_off_plan
     written = {"tool/__main__.py": "main", "tool/charcount.py": "logic", "wordcount/x.py": "no"}
     clean, dropped = split_off_plan(written, {"files": {"charcount.py": "logic"}})
     assert clean == {"tool/__main__.py": "main", "tool/charcount.py": "logic"}

@@ -12,6 +12,8 @@ Modules:
                  against an empty tool
     review_gate  the Reviewer's checks on a finished run, the kind of a failure, and
                  whether a rejection may be replanned
+    plan_gate    the shape of the Planner's reply, the user's exact words on the spec,
+                 the clarification stop, and which Developer files the plan allows
 
 Every module except sandbox is pure. The pure modules import only the standard
 library, ostracon.state and other pure modules in this package, and do no I/O.

@@ -166,7 +166,7 @@ def test_developer_records_a_blocked_write_attempt():
 
 
 def test_split_off_plan_drops_files_the_plan_did_not_ask_for():
-    from ostracon.nodes import split_off_plan
+    from ostracon.guardrails.plan_gate import split_off_plan
     plan = {"files": {"tool/__main__.py": "entry", "tool/core.py": "logic"}}
     written = {"tool/__main__.py": "a", "tool/__init__.py": "",
                "wordcount.py": "b", "wordcount/count.py": "c"}
@@ -176,7 +176,7 @@ def test_split_off_plan_drops_files_the_plan_did_not_ask_for():
 
 
 def test_split_off_plan_is_a_noop_without_a_plan():
-    from ostracon.nodes import split_off_plan
+    from ostracon.guardrails.plan_gate import split_off_plan
     assert split_off_plan({"x.py": "1"}, None) == ({"x.py": "1"}, [])
     assert split_off_plan({"x.py": "1"}, {"files": {}}) == ({"x.py": "1"}, [])
 

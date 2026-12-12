@@ -10,14 +10,13 @@ from types import SimpleNamespace
 
 from ostracon.guardrails import sandbox
 from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.plan_gate import source_request, with_source_request
 from ostracon.llm import Completion, MockLLM
 from ostracon.nodes import (
     DEVELOPER_SYS,
     TESTAUTHOR_SYS,
     Context,
     build_nodes,
-    source_request,
-    with_source_request,
 )
 from ostracon.state import FailureCase, FailureReport, ToolSpec
 from ostracon.telemetry import Trace
