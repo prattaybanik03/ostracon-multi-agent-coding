@@ -15,26 +15,11 @@ from __future__ import annotations
 
 from .guardrails.budget import Budget, budget_exhausted
 from .guardrails.containment import unexpected_uncontained
+from .guardrails.oscillation import oscillating
 from .state import OstraconState, repeat_count
 
 # (next node, rule name, human-readable reason, evidence)
 Route = tuple[str, str, str, dict]
-
-
-def oscillating(state: OstraconState, max_stalls: int = 1) -> bool:
-    """True when the same failure has come back `max_stalls` times running.
-
-    A failure that keeps coming back means the Developer is not making progress on this
-    plan. The inner loop can only ever change code, so the correct response is to escalate
-    to the Reviewer rather than spend the rest of the repair budget patching symptoms.
-
-    One repeat is not yet proof: at temperature 0 an unchanged prompt can give an unchanged
-    reply, so the Developer is re-prompted differently after a repeat (see nodes.developer)
-    and given `max_stalls` chances to change its approach. An earlier version gave up when a
-    failure repeated once, which left most of the repair budget unused: in that development
-    run B3 averaged 0.48 completed repairs of 4.
-    """
-    return repeat_count(state.get("fingerprints") or []) >= max_stalls
 
 
 def decide_after_execute(state: OstraconState, budget: Budget) -> Route:

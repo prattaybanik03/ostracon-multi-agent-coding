@@ -4,7 +4,8 @@ No LangGraph, no model, no Docker. These run in under a second and they are the
 regression net for the only logic in the system that decides what happens next.
 """
 from ostracon.guardrails.budget import Budget
-from ostracon.routing import after_execute, after_planner, after_review, halt_reason, oscillating
+from ostracon.guardrails.oscillation import oscillating
+from ostracon.routing import after_execute, after_planner, after_review, halt_reason
 
 # max_stalls=1 is the original rule (give up when a failure repeats once). The longer-patience
 # default is tested in test_repair_stall.py.

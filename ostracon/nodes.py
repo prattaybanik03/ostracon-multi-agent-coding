@@ -41,6 +41,7 @@ from .file_blocks import complete_files
 from .guardrails.budget import Budget
 from .guardrails.containment import unexpected_uncontained
 from .guardrails.oracle_gate import EMPTY_TOOL, assess_empty_tool_run, constant_stdout_probe
+from .guardrails.oscillation import stall_sampling
 from .guardrails.paths import partition_writes
 from .guardrails.plan_gate import (
     clarification_update,
@@ -648,11 +649,9 @@ def developer(ctx: Context) -> Callable:
             "failure_output": (result.get("raw") or "")[-3000:],
         })
         stalls = 0 if first else repeat_count(list(state.get("fingerprints") or []))
-        sampling: dict = {}
         if stalls:
             # The same failure came back. At temperature 0 an unchanged prompt can give an
-            # unchanged reply, so say so and sample differently: warmer, with a seed that depends
-            # on the attempt.
+            # unchanged reply, so say so here. stall_sampling also samples the call differently.
             payload = json.loads(user)
             payload["stall_note"] = (
                 f"Your last {stalls + 1} versions left exactly the same tests failing with "
@@ -661,8 +660,7 @@ def developer(ctx: Context) -> Callable:
                 "out which rule of the specification your code gets wrong, and rewrite that "
                 "logic instead of adjusting around it.")
             user = json.dumps(payload)
-            sampling = {"temperature": ctx.budget.stall_temperature,
-                        "seed": int(getattr(ctx.llm, "seed", 42)) + 1000 * stalls + attempt}
+        sampling = stall_sampling(stalls, attempt, int(getattr(ctx.llm, "seed", 42)), ctx.budget)
         parsed, c = complete_files(ctx.llm, ctx.trace, DEVELOPER_SYS, user, "developer",
                                    **sampling)
         if os.environ.get("OSTRACON_DEBUG"):

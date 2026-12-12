@@ -8,9 +8,10 @@ change nothing; the retry has to be prompted and sampled differently.
 import json
 
 from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.oscillation import oscillating
 from ostracon.llm import Completion
 from ostracon.nodes import Context, build_nodes
-from ostracon.routing import decide_after_execute, halt_reason, oscillating
+from ostracon.routing import decide_after_execute, halt_reason
 from ostracon.state import repeat_count
 from ostracon.telemetry import Trace
 

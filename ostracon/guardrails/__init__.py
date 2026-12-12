@@ -14,6 +14,8 @@ Modules:
                  whether a rejection may be replanned
     plan_gate    the shape of the Planner's reply, the user's exact words on the spec,
                  the clarification stop, and which Developer files the plan allows
+    oscillation  when a repeated failure stops the repair loop, and how a repair is
+                 sampled after a repeat
 
 Every module except sandbox is pure. The pure modules import only the standard
 library, ostracon.state and other pure modules in this package, and do no I/O.
