@@ -125,7 +125,7 @@ def test_a_real_rejection_names_the_removed_test_and_the_reason_not_a_false_coun
     asserts an exit status the request never states. The old message said "only 2 of 3 tests fail on
     an empty tool", which is false and which the model could not act on: it sent the same suite back
     three times."""
-    from ostracon.nodes import assess_empty_tool_run
+    from ostracon.guardrails.oracle_gate import assess_empty_tool_run
     path = Path(__file__).parent / "fixtures" / "recorded_replies" / "gate_line-count_first.txt"
     suite = normalise_suite(extract_code(path.read_text(encoding="utf-8")))
     verdict, _, dropped, why = assess_empty_tool_run(suite, on_an_empty_tool(suite), LINE_COUNT_REQUEST)

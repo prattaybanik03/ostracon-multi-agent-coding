@@ -8,6 +8,8 @@ Modules:
     sandbox      runs the frozen suite in Docker under the containment policy
     budget       the run budgets, when they are spent, and the refusal of new generation
     recovery     the rejected snapshot kept when a run is stopped part way
+    oracle_gate  whether a candidate test suite is fit to freeze, judged from its run
+                 against an empty tool
 
 Every module except sandbox is pure. The pure modules import only the standard
 library and ostracon.state, and do no I/O. sandbox is the one adapter: it applies

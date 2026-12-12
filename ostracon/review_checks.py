@@ -16,6 +16,8 @@ from __future__ import annotations
 import ast
 import re
 
+from .guardrails.oracle_gate import stated_exit_codes
+
 _NONZERO_EXIT = re.compile(r"returncode\s*(?:!=\s*0|==\s*[1-9]\d*|>\s*0)")
 
 
@@ -70,20 +72,6 @@ def untested_examples(spec: dict | None, tests: dict[str, str]) -> list[str]:
                   else f"an error example (exit status {sorted(error_codes)})")
         gaps.append(origin + " but no test asserts a non-zero exit code")
     return gaps
-
-
-_EXIT_N = re.compile(r"\bexit(?:s|ing)?\s+(?:with\s+)?(?:status\s+|code\s+)?([0-9]+)\b", re.I)
-
-
-def stated_exit_codes(request: str | None) -> set[int]:
-    """Exit codes the request states: numbers shortly after "status" or "exit code", and the
-    number in a bare "exit N" ("...produce no stdout and exit 2"), which the final cohort's
-    prompts use and the first pattern misses."""
-    codes: set[int] = set()
-    for m in re.finditer(r"status|exit code|exits with", request or "", re.I):
-        codes |= {int(n) for n in re.findall(r"[0-9]+", (request or "")[m.end():m.end() + 250])}
-    codes |= {int(n) for n in _EXIT_N.findall(request or "")}
-    return codes
 
 
 def _fixture_literals(spec: dict | None, tests: dict[str, str]) -> set[str]:

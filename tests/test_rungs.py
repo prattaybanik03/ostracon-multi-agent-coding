@@ -182,7 +182,7 @@ def test_split_off_plan_is_a_noop_without_a_plan():
 
 
 def test_stdout_only_error_test_is_flagged():
-    from ostracon.nodes import stdout_only_error_tests
+    from ostracon.guardrails.oracle_gate import stdout_only_error_tests
     src = '''
 def test_missing(tmp_path):
     r = run()

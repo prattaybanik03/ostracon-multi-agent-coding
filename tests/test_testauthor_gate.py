@@ -5,7 +5,8 @@ Cases are taken from recorded Test Author suites whose tests were checked agains
 import subprocess
 import sys
 
-from ostracon.nodes import TEST_HELPER, assess_empty_tool_run, normalise_suite, ungrounded_tests
+from ostracon.guardrails.oracle_gate import assess_empty_tool_run, ungrounded_tests
+from ostracon.nodes import TEST_HELPER, normalise_suite
 from ostracon.state import FailureCase, FailureReport
 
 REQUEST = ("a command-line tool, run as `python -m tool FILE COLUMN VALUE`, that prints the header "

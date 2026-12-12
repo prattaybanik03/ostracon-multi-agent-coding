@@ -5,7 +5,7 @@ Why: a suite used to be rejected when one or two tests passed on an empty tool (
 is a correct test of a stated behaviour.
 A test that passes on an empty tool is weak, not wrong; a correct tool passes it too.
 """
-from ostracon.nodes import (
+from ostracon.guardrails.oracle_gate import (
     assess_empty_tool_run,
     prune_tests,
     stdout_only_error_tests,
@@ -235,7 +235,7 @@ def test_exits_with_code_1_if_directory_does_not_exist():
 
 
 def test_a_short_request_can_keep_two_tests():
-    from ostracon.nodes import min_kept_tests
+    from ostracon.guardrails.oracle_gate import min_kept_tests
     names = suite_test_names(SHORT_SUITE)
     verdict, src, dropped, _ = assess_empty_tool_run(SHORT_SUITE, report(names, 3), SHORT_REQUEST)
     assert verdict == "pruned"
@@ -245,7 +245,7 @@ def test_a_short_request_can_keep_two_tests():
 
 
 def test_a_detailed_request_still_needs_three():
-    from ostracon.nodes import min_kept_tests
+    from ostracon.guardrails.oracle_gate import min_kept_tests
     long_request = SHORT_REQUEST + " " + "and print each name on its own line, " * 6
     assert min_kept_tests(long_request) == 3
     names = suite_test_names(SHORT_SUITE)
