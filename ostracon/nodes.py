@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 
 from .file_blocks import complete_files
 from .guardrails.budget import Budget, budget_exhausted
+from .guardrails.containment import unexpected_uncontained
 from .guardrails.paths import partition_writes
 from .llm import LLM, Completion, extract_code
 from .model_json import complete_json
@@ -736,7 +737,7 @@ def testauthor(ctx: Context) -> Callable:
         if ctx.mode == "mock":
             tests = {"tests/test_acceptance.py": "# frozen suite, 9 tests\n"}
         else:
-            from .executor.sandbox import run_tests
+            from .guardrails.sandbox import run_tests
 
             feedback = None
             tests = {}
@@ -1039,7 +1040,7 @@ def executor(ctx: Context) -> Callable:
             report = ctx.world.report()
             contained = None                    # no sandbox involved in mock mode
         else:
-            from .executor.sandbox import run_tests
+            from .guardrails.sandbox import run_tests
             outcome = run_tests(
                 state.get("files", {}), state.get("tests", {}),
                 timeout_s=ctx.budget.test_timeout_s,
@@ -1109,8 +1110,8 @@ def reviewer(ctx: Context) -> Callable:
         restricted = [n for n in notes if "tried to write" in n]
         checks.append(("no restricted writes", not restricted))
         evidence["no restricted writes"] = "; ".join(restricted) or "no blocked write attempts"
-        unexpected_local = (ctx.mode != "mock" and result.get("contained") is False
-                            and not ctx.force_local_sandbox)
+        unexpected_local = (ctx.mode != "mock" and unexpected_uncontained(
+            result, local_requested=ctx.force_local_sandbox))
         if "contained" in result and ctx.mode != "mock":
             checks.append(("execution mode respected", not unexpected_local))
             evidence["execution mode respected"] = (

@@ -14,6 +14,7 @@ return only the next node.
 from __future__ import annotations
 
 from .guardrails.budget import Budget, budget_exhausted
+from .guardrails.containment import unexpected_uncontained
 from .state import OstraconState, repeat_count
 
 # (next node, rule name, human-readable reason, evidence)
@@ -62,7 +63,7 @@ def decide_after_execute(state: OstraconState, budget: Budget) -> Route:
     attempt, nodes = state.get("attempt", 0), state.get("nodes", 0)
     ev = {"passed": passed, "failed": failed, "total": total, "attempt": attempt,
           "max_repair": budget.max_repair}
-    if result.get("contained") is False and not result.get("local_execution_requested", False):
+    if unexpected_uncontained(result):
         return ("reviewer", "unexpected-uncontained-execution",
                 "execution unexpectedly ran outside Docker; do not spend code-repair calls", ev)
     if result.get("green"):

@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 from ostracon import nodes
-from ostracon.executor.sandbox import run_tests
 from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.sandbox import run_tests
 from ostracon.llm import LLM, Completion, extract_code
 from ostracon.nodes import TEST_HELPER, Context, complete_header, normalise_suite
 from ostracon.telemetry import Trace

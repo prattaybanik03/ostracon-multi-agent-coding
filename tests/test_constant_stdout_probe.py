@@ -1,7 +1,7 @@
 """A frozen acceptance suite must distinguish a tool from constant output."""
 
-from ostracon.executor.sandbox import run_tests
 from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.sandbox import run_tests
 from ostracon.llm import Completion
 from ostracon.nodes import Context, constant_stdout_probe
 from ostracon.nodes import testauthor as make_testauthor

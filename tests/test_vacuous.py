@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 import ostracon.graph as graph
-from ostracon.executor import sandbox
 from ostracon.executor.parser import parse
+from ostracon.guardrails import sandbox
 from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion
 from ostracon.nodes import Context

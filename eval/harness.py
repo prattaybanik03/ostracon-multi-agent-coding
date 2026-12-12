@@ -34,16 +34,16 @@ from pathlib import Path
 
 import ostracon
 from eval.journal_lock import JournalBusy, journal_lock
-from ostracon.executor.sandbox import (
+from ostracon.graph import HAVE_LANGGRAPH, RUNGS, build
+from ostracon.guardrails.budget import Budget, GenerationBudgetExhausted
+from ostracon.guardrails.containment import RUNNER_PROTOCOL
+from ostracon.guardrails.recovery import rejected_snapshot
+from ostracon.guardrails.sandbox import (
     IMAGE,
-    RUNNER_PROTOCOL,
     SandboxUnavailable,
     docker_available,
     run_tests,
 )
-from ostracon.graph import HAVE_LANGGRAPH, RUNGS, build
-from ostracon.guardrails.budget import Budget, GenerationBudgetExhausted
-from ostracon.guardrails.recovery import rejected_snapshot
 from ostracon.llm import ModelServerUnreachable, QuotaExhausted, get_llm
 from ostracon.logging_setup import setup_logging
 from ostracon.model_audit import AuditedLLM

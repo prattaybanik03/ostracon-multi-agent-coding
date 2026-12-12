@@ -3,8 +3,8 @@ import json
 
 from eval.harness import main as harness_main
 from eval.harness import markdown_detail, quality, summarise, trace_stats
-from ostracon.executor.sandbox import RunOutcome
 from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.sandbox import RunOutcome
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, executor
 from ostracon.state import FailureCase, FailureReport
@@ -119,7 +119,7 @@ def test_the_detail_tables_name_every_metric_the_spec_asks_for():
 
 def run_executor(monkeypatch, cases):
     report = FailureReport(passed=0, failed=len(cases) or 1, total=len(cases) or 1, cases=cases)
-    monkeypatch.setattr("ostracon.executor.sandbox.run_tests",
+    monkeypatch.setattr("ostracon.guardrails.sandbox.run_tests",
                         lambda *a, **k: RunOutcome(report=report, contained=True, workdir="/x"))
     trace_ = Trace()
     ctx = Context(llm=MockLLM(), trace=trace_, budget=Budget(), mode="ollama")

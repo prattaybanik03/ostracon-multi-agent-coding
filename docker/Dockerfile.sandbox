@@ -1,7 +1,7 @@
 # Containment for code a language model wrote.
 # Build:  docker build -t ostracon-sandbox:latest -f docker/Dockerfile.sandbox .
 #
-# The runtime flags matter as much as this file. ostracon/executor/sandbox.py runs
+# The runtime flags matter as much as this file. ostracon/guardrails/sandbox.py runs
 # it with: --network none --memory 512m --cpus 1 --pids-limit 128
 #           --user 1000:1000 --read-only --tmpfs /tmp
 # Python and pytest are pinned because this image runs every evaluation: change the pins only

@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from ostracon.executor import sandbox
+from ostracon.guardrails import sandbox
 
 
 def test_docker_launch_failure_is_not_a_test_failure(tmp_path, monkeypatch):

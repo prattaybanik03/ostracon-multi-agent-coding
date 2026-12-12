@@ -3,7 +3,7 @@ import logging
 
 import pytest
 
-from ostracon.executor import sandbox
+from ostracon.guardrails import sandbox
 from ostracon.llm import OllamaLLM
 from ostracon.logging_setup import setup_logging, shutdown_logging
 

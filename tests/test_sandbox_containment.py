@@ -13,7 +13,7 @@ import subprocess
 
 import pytest
 
-from ostracon.executor.sandbox import IMAGE, docker_available, run_tests
+from ostracon.guardrails.sandbox import IMAGE, docker_available, run_tests
 
 
 def _image_present() -> bool:

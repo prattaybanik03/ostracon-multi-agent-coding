@@ -1,7 +1,7 @@
 """Generated source cannot replace pytest or add tests to the frozen score."""
 import pytest
 
-from ostracon.executor.sandbox import docker_available, run_tests
+from ostracon.guardrails.sandbox import docker_available, run_tests
 
 FROZEN = {"tests/test_acceptance.py": '''import subprocess, sys
 def test_answer():

@@ -8,7 +8,8 @@ requirement directly. Since every reference test invokes
 `python -m tool ...`, a plan that doesn't produce that exact path can never
 pass, no matter how correct the underlying logic is.
 """
-from ostracon.executor.sandbox import normalize_package, run_tests
+from ostracon.executor.package import normalize_package
+from ostracon.guardrails.sandbox import run_tests
 
 FLAT_TOOL = '''import sys
 

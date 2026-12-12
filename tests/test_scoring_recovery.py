@@ -2,8 +2,8 @@ import json
 from types import SimpleNamespace
 
 from eval import harness
-from ostracon.executor.sandbox import RunOutcome, SandboxUnavailable
 from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.sandbox import RunOutcome, SandboxUnavailable
 from ostracon.state import FailureReport
 
 

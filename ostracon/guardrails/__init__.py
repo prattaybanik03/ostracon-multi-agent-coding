@@ -2,10 +2,14 @@
 
 Modules:
 
-    paths      which paths a model may write (reserved pytest files, escaping paths)
-    budget     the run budgets, when they are spent, and the refusal of new generation
-    recovery   the rejected snapshot kept when a run is stopped part way
+    paths        which paths a model may write (reserved pytest files, escaping paths)
+    containment  how model-written code runs: Docker limits, the pytest command, the
+                 runner environment, and when a run counts as contained
+    sandbox      runs the frozen suite in Docker under the containment policy
+    budget       the run budgets, when they are spent, and the refusal of new generation
+    recovery     the rejected snapshot kept when a run is stopped part way
 
-These modules are pure. They import only the standard library and ostracon.state,
-and do no I/O.
+Every module except sandbox is pure. The pure modules import only the standard
+library and ostracon.state, and do no I/O. sandbox is the one adapter: it applies
+the containment policy through Docker and the file system.
 """

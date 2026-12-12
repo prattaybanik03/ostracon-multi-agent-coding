@@ -5,13 +5,15 @@ Two independent jobs:
 
 1. Containment. We are executing code a language model wrote, on our own machines.
    No network, read-only source where possible, non-root, memory cap, and a
-   wall-clock kill.
+   wall-clock kill. The policy lives in guardrails/containment.py; this module
+   applies it through Docker.
 2. Integrity. Test files are restored from the frozen copy before *every* run.
    This is defence layer 2 of 4 against the system gaming its own metric: even
    if a patch reaches a test file, the change never survives to the run that
    scores it.
 
-Docker is required unless the caller explicitly requests local execution.
+Docker is required unless the caller explicitly requests local execution. This is the
+only module in ostracon/guardrails that does I/O.
 """
 from __future__ import annotations
 
@@ -26,12 +28,13 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..guardrails.paths import escapes_work_dir, is_reserved
+from ..executor.package import normalize_package
+from ..executor.parser import parse
 from ..state import FailureCase, FailureReport
-from .parser import parse
+from .containment import DockerLimits, confirm_completed, docker_argv, pytest_argv, runner_env
+from .paths import escapes_work_dir, is_reserved
 
 IMAGE = os.getenv("OSTRACON_SANDBOX_IMAGE", "ostracon-sandbox:latest")
-RUNNER_PROTOCOL = "isolated-frozen-files-v2"
 log = logging.getLogger("ostracon.sandbox")
 
 @dataclass
@@ -72,39 +75,6 @@ def _docker_state(container: str) -> dict:
         return state
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise SandboxUnavailable("Docker could not confirm sandbox execution") from exc
-
-
-def _find_entry(files: dict[str, str]) -> str | None:
-    """Best-effort: which file the model intended as the CLI entry point."""
-    named_main = [p for p in files if p.endswith("__main__.py")]
-    if named_main:
-        return named_main[0]
-    for path, source in files.items():
-        if "__main__" in source and "sys.argv" in source:
-            return path
-    return None
-
-
-def normalize_package(files: dict[str, str]) -> dict[str, str]:
-    """Make sure `python -m tool` has something to run.
-
-    The Developer reliably writes internally-consistent code but unreliably
-    names its package `tool`, even when the Planner's system prompt states the
-    rule directly (see PLANNER_SYS in nodes.py) — a small model following its
-    own file plan is not the same as it obeying a structural naming rule every
-    time. Rewriting the model's own import statements to relocate its files
-    under tool/ is fragile and can introduce a bug of our own. Instead every
-    file is left exactly where the model put it — its own imports keep
-    resolving exactly as it wrote them — and one small tool/__main__.py is
-    added that re-executes whichever file looks like the model's entry point.
-    """
-    if "tool/__main__.py" in files:
-        return files                      # already correct, nothing to do
-    entry = _find_entry(files)
-    if entry is None:
-        return files                      # can't tell; let the Executor report it plainly
-    shim = f"import runpy\nrunpy.run_path({entry!r}, run_name='__main__')\n"
-    return {**files, "tool/__main__.py": shim}
 
 
 def _materialise(files: dict[str, str], tests: dict[str, str], root: Path) -> None:
@@ -159,30 +129,11 @@ def _run_in_directory(root: Path, files: dict[str, str], tests: dict[str, str],
         # Nothing was executed, so nothing ran outside Docker: report the mode that was asked for.
         # This is a failed run of the model, not an infrastructure fault.
         return RunOutcome(report=report, contained=use_docker, workdir=str(root), ignored=ignored)
-    pytest_command = ["python", "-I", "-m", "pytest", "-q", "--tb=short",
-                      "-p", "no:cacheprovider", "--import-mode=importlib", "--", *targets]
+    pytest_command = pytest_argv(targets)
 
     container = f"ostracon-{uuid.uuid4().hex[:12]}"
     if use_docker:
-        cmd = [
-            "docker", "run", "--name", container,
-            "--network", "none",
-            "--memory", memory,
-            "--cpus", "1",
-            "--pids-limit", "128",
-            "--user", "1000:1000",
-            "--cap-drop", "ALL",                       # no Linux capabilities at all
-            "--security-opt", "no-new-privileges",     # no setuid escalation either
-            "--read-only",
-            "--tmpfs", "/tmp:rw,size=64m",
-            "--tmpfs", "/work-data:rw,size=64m",
-            "-e", "OSTRACON_DATA_DIR=/work-data",
-            "-e", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
-            "-v", f"{root}:/work:ro",
-            "-w", "/work",
-            IMAGE,
-            *pytest_command,
-        ]
+        cmd = docker_argv(container, root, IMAGE, DockerLimits(memory=memory), pytest_command)
     else:
         cmd = pytest_command
 
@@ -196,14 +147,12 @@ def _run_in_directory(root: Path, files: dict[str, str], tests: dict[str, str],
             encoding="utf-8",
             errors="replace",
             timeout=timeout_s,
-            env={**{key: value for key, value in os.environ.items()
-                    if key not in ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")},
-                 "PYTHONDONTWRITEBYTECODE": "1", "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
+            env=runner_env(os.environ),
         )
         raw, code = proc.stdout + proc.stderr, proc.returncode
         if use_docker:
             state = _docker_state(container)
-            if state.get("Running") or state.get("ExitCode") != code:
+            if not confirm_completed(state, code):
                 raise SandboxUnavailable("Docker did not confirm a completed container run")
     except subprocess.TimeoutExpired as e:
         timed_out = True

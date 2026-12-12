@@ -8,7 +8,7 @@ rule pushed a small model to invent exit codes and messages the request never st
 import json
 from types import SimpleNamespace
 
-from ostracon.executor import sandbox
+from ostracon.guardrails import sandbox
 from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion, MockLLM
 from ostracon.nodes import (

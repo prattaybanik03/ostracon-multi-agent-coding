@@ -4,9 +4,9 @@ import os
 
 import pytest
 
-from ostracon.executor.sandbox import SandboxUnavailable, run_tests
 from ostracon.guardrails.budget import Budget
 from ostracon.guardrails.paths import escapes_work_dir
+from ostracon.guardrails.sandbox import SandboxUnavailable, run_tests
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, developer
 from ostracon.telemetry import Trace
@@ -56,7 +56,7 @@ def test_test_files_cannot_escape_either(tmp_path):
 
 
 def test_missing_docker_does_not_execute_generated_code_locally(monkeypatch, tmp_path):
-    from ostracon.executor import sandbox
+    from ostracon.guardrails import sandbox
 
     monkeypatch.setattr(sandbox, "docker_available", lambda: False)
     marker = tmp_path / "executed.txt"

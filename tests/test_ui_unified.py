@@ -131,7 +131,7 @@ def _shared(monkeypatch, docker=True):
     monkeypatch.setattr("ui.capabilities.ollama_up", lambda timeout=1.5: True)
     monkeypatch.setenv("OSTRACON_UI_PASSWORD", "s3cret")
     monkeypatch.setattr("shutil.which", lambda name, *a, **k: "/usr/bin/docker" if docker and name == "docker" else None)
-    monkeypatch.setattr("ostracon.executor.sandbox.docker_available", lambda: docker)
+    monkeypatch.setattr("ostracon.guardrails.sandbox.docker_available", lambda: docker)
     at = _app()
     at.text_input(key="pw").set_value("s3cret").run()
     assert not at.exception
@@ -153,7 +153,7 @@ def test_with_no_docker_a_shared_console_does_not_offer_real_model_runs_of_ostra
 def test_a_real_run_is_not_started_if_docker_stops_answering_after_the_page_loaded(monkeypatch):
     at = _shared(monkeypatch)
     at.toggle(key="ost_real").set_value(True).run()
-    monkeypatch.setattr("ostracon.executor.sandbox.docker_available", lambda: False)
+    monkeypatch.setattr("ostracon.guardrails.sandbox.docker_available", lambda: False)
     at.chat_input(key="prompt").set_value("a tool that renames files").run()
     assert not at.exception
     assert any("Docker is not answering" in e.value for e in at.get("error"))
