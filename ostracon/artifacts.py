@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from .executor.package import normalize_package
-from .guardrails.paths import escapes_work_dir, is_reserved
+from .guardrails.paths import escapes_work_dir, screen_writes
 from .state import suite_hash
 
 NOTE = "OSTRACON_RESULT.md"
@@ -33,16 +33,11 @@ def emit(final: dict, reason: str, directory: str | Path, metadata: dict | None 
     _available(selected)
     root = selected.resolve()
     root.parent.mkdir(parents=True, exist_ok=True)
-    planned: dict[str, str] = {}
-    excluded: list[str] = []
-    for path, source in (final.get("files") or {}).items():
-        normal = path.replace("\\", "/")
-        if (not escapes_work_dir(path) and not is_reserved(path)
-                and normal != "tests" and not normal.startswith("tests/")
-                and path not in (NOTE, MANIFEST)):
-            planned[path] = source
-        else:
-            excluded.append(path)
+    # The same write filter as the Developer and the sandbox: only Python source under
+    # tool/ is exported, so the export holds the files that were tested.
+    screened = screen_writes(final.get("files") or {})
+    planned: dict[str, str] = dict(screened.allowed)
+    excluded: list[str] = [*screened.blocked, *screened.refused]
     # the sandbox runs `python -m tool` through the entry shim it adds when the files have no
     # tool/__main__.py; the export must hold the same file or it runs differently from what was tested
     planned = normalize_package(planned)

@@ -4,7 +4,7 @@ The Reviewer runs when the frozen suite goes green, when a failure repeats, or w
 the repair budget runs out. nodes.reviewer calls these functions and writes the trace.
 
     suite_untouched      the frozen suite is byte-identical to the suite that was frozen
-    restricted_writes    the blocked write attempts recorded during the run
+    restricted_writes    the blocked write attempts recorded during the run (blocked_writes)
     untested_examples    the request states an error exit, but no test asserts one
     hardcoded_fixtures   the implementation contains the tests' own input data
     classify_failure     which kind of failure a rejection is, by a fixed precedence
@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import ast
 import re
-from collections.abc import Iterable
 from typing import Any
 
 from ..state import OstraconState, ReviewFailureKind, suite_hash
@@ -67,9 +66,14 @@ def suite_untouched(frozen_hash: str, tests: dict[str, str], *,
     return untouched, f"hash when frozen {frozen_hash or 'none'}, hash now {current}"
 
 
-def restricted_writes(notes: Iterable[str]) -> list[str]:
-    """The review notes that record a blocked write attempt."""
-    return [n for n in notes if "tried to write" in n]
+def restricted_writes(state: OstraconState) -> list[str]:
+    """The blocked write attempts recorded during the run.
+
+    Read from the structured blocked_writes record that only the write filter adds
+    to. The free-text review notes are never searched: they also carry text derived
+    from model output, such as fixture literals, and they persist across replans.
+    """
+    return list(state.get("blocked_writes") or [])
 
 
 def classify_failure(*, untouched: bool, restricted: bool, unexpected_local: bool,

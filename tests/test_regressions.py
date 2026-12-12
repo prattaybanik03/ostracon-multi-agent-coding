@@ -39,11 +39,14 @@ def test_two_runs_saved_in_the_same_second_both_survive(tmp_path):
 
 def test_the_export_contains_the_entry_shim_the_sandbox_added(tmp_path):
     entry = "import sys\nif __name__ == '__main__':\n    print(sys.argv)\n"
-    final = {"files": {"cli.py": entry}, "verdict": "shipped"}
+    # The sandbox writes only files under tool/, so the shim it adds can point only there.
+    # A file outside tool/ was never run, so it is not exported either.
+    final = {"files": {"tool/cli.py": entry, "cli.py": entry}, "verdict": "shipped"}
     paths = emit(final, "ok", tmp_path / "out")
     names = {p.relative_to(tmp_path / "out").as_posix() for p in paths}
     assert "tool/__main__.py" in names                      # what the tests ran is what is exported
-    assert "cli.py" in (tmp_path / "out" / "tool" / "__main__.py").read_text(encoding="utf-8")
+    assert "cli.py" not in names
+    assert "tool/cli.py" in (tmp_path / "out" / "tool" / "__main__.py").read_text(encoding="utf-8")
 
 
 def test_result_rows_keep_the_routing_decisions():

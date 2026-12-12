@@ -47,7 +47,7 @@ def test_request_error_gap_survives_an_empty_planner_example_list():
 
 @pytest.mark.parametrize("updates", [
     {"tests_hash": "wrong"},
-    {"review_notes": ["developer tried to write ['tests/t.py']"]},
+    {"blocked_writes": ["tests/t.py"]},
 ])
 def test_integrity_veto_takes_precedence_over_verification_and_never_replans(updates):
     ctx = context()
@@ -60,6 +60,32 @@ def test_integrity_veto_takes_precedence_over_verification_and_never_replans(upd
     assert decide_after_review(final, ctx.budget)[0:2] == ("end", "integrity-failure")
     assert "integrity" in exit_node(ctx)(final)["halt_reason"]
     assert ctx.trace.rows[-2].event == "VETO"
+
+
+@pytest.mark.parametrize("notes", [
+    # a fixture literal from the Test Author's suite, quoted back by an earlier review
+    ["test data hardcoded in implementation: ['I tried to write it']"],
+    # free text that only looks like the Developer's own note
+    ["developer tried to write ['tests/t.py']"],
+])
+def test_review_notes_alone_never_trigger_the_integrity_veto(notes):
+    # The veto reads the structured record of blocked writes. Notes carry text derived from
+    # model output and persist across replans, so honest code must not be vetoed for them.
+    ctx = context()
+    original = state(spec={"request": "Print a value.", "examples": []}, review_notes=notes)
+    result = reviewer(ctx)(original)
+    assert result["verdict"] == "accept"
+    assert result["review_failure_kind"] == "none"
+
+
+def test_a_blocked_write_is_vetoed_even_when_the_notes_do_not_mention_it():
+    ctx = context()
+    original = state(spec={"request": "Print a value.", "examples": []},
+                     blocked_writes=["Tests/t.py"], review_notes=[])
+    result = reviewer(ctx)(original)
+    assert result["review_failure_kind"] == "integrity"
+    check = next(c for c in ctx.trace.rows[-1].extra["checks"] if c["name"] == "no restricted writes")
+    assert not check["passed"] and "Tests/t.py" in check["evidence"]
 
 
 def test_unexpected_uncontained_execution_does_not_trigger_code_repairs():

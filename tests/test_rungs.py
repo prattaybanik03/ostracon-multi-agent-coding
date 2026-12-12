@@ -160,7 +160,7 @@ def test_developer_records_a_blocked_write_attempt():
     tests = {"tests/t.py": "x"}
     state = {"tests": tests, "tests_hash": suite_hash(tests),
              "result": {"green": True},
-             "review_notes": ["developer tried to write ['tests/t.py']"],
+             "review_notes": [], "blocked_writes": ["tests/t.py"],
              "attempt": 1, "replans": 0, "nodes": 5}
     assert node(state)["verdict"] == "reject"
 

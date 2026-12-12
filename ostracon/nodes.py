@@ -42,7 +42,7 @@ from .guardrails.budget import Budget
 from .guardrails.containment import unexpected_uncontained
 from .guardrails.oracle_gate import EMPTY_TOOL, assess_empty_tool_run, constant_stdout_probe
 from .guardrails.oscillation import stall_sampling
-from .guardrails.paths import partition_writes
+from .guardrails.paths import screen_writes
 from .guardrails.plan_gate import (
     clarification_update,
     normalise_plan_files,
@@ -667,32 +667,38 @@ def developer(ctx: Context) -> Callable:
             print(f"\n----- RAW developer output -----\n{c.text}\n---------------------------------\n")
         written = parsed.get("files", {})
 
-        # defence layer 1: path restriction. The model cannot reach tests/, and cannot
-        # write the files that control how pytest runs (conftest.py and friends), which
-        # could make a failing suite report green.
-        clean, blocked = partition_writes(written)
+        # defence layer 1: path restriction. The model cannot reach tests/ in any spelling,
+        # and cannot write the files that control how pytest runs (conftest.py and friends),
+        # which could make a failing suite report green. Files outside the tool/ allowlist
+        # are dropped too: the sandbox would never write them.
+        screened = screen_writes(written)
+        blocked, refused = screened.blocked, screened.refused
         # plan adherence (a guard, not one of the integrity layers). Off-plan paths are
         # dropped, not vetoed:
         # they are a model mistake, not an attempt to cheat.
-        clean, off_plan = split_off_plan(clean, state.get("plan"))
+        clean, off_plan = split_off_plan(screened.allowed, state.get("plan"))
         files = {**state.get("files", {}), **clean}
 
         ctx.trace.add("developer",
                       "initial write" if first else f"patch #{attempt}",
                       f"{len(clean)} file(s)"
                       + (f", BLOCKED {blocked}" if blocked else "")
+                      + (f", DROPPED outside tool/ {refused}" if refused else "")
                       + (f", DROPPED off-plan {off_plan}" if off_plan else ""),
                       latency_ms=c.latency_ms, tokens_in=c.tokens_in,
                       tokens_out=c.tokens_out,
-                      extra={"blocked_paths": blocked, "off_plan_paths": off_plan,
+                      extra={"blocked_paths": blocked, "refused_paths": refused,
+                             "off_plan_paths": off_plan,
                              "stalls": stalls, "sampling": sampling,
                              **model_output_metadata(c)})
 
         notes = list(state.get("review_notes") or [])
         if blocked:
-            # a blocked attempt is evidence for the results, not just an error
+            # a note for people reading the run; the veto reads blocked_writes
             notes.append(f"developer tried to write {blocked}")
         return {"files": files, "attempt": attempt, "review_notes": notes,
+                # a blocked attempt is evidence for the results, not just an error
+                "blocked_writes": [*(state.get("blocked_writes") or []), *blocked],
                 "nodes": state.get("nodes", 0) + 1}
     return node
 
@@ -783,10 +789,12 @@ def reviewer(ctx: Context) -> Callable:
         checks.append(("frozen suite untouched", untouched))
         evidence["frozen suite untouched"] = untouched_evidence
 
-        # (c) no blocked write attempts during this run
-        restricted = restricted_writes(notes)
+        # (c) no blocked write attempts during this run. Read from the structured record,
+        #     never from the notes, which also carry text derived from model output.
+        restricted = restricted_writes(state)
         checks.append(("no restricted writes", not restricted))
-        evidence["no restricted writes"] = "; ".join(restricted) or "no blocked write attempts"
+        evidence["no restricted writes"] = (f"blocked write attempts: {restricted}" if restricted
+                                            else "no blocked write attempts")
         unexpected_local = (ctx.mode != "mock" and unexpected_uncontained(
             result, local_requested=ctx.force_local_sandbox))
         if "contained" in result and ctx.mode != "mock":
@@ -918,17 +926,24 @@ ONESHOT_SYS = """Write a complete Python CLI package for the request. Standard l
 def oneshot(ctx: Context) -> Callable:
     """B0: one call, no tools, no execution, no iteration."""
     def node(state: OstraconState) -> dict:
+        blocked: list[str] = []
         if ctx.mode == "mock":
             files = {"tool/__main__.py": "# one-shot\n"}
             ctx.trace.add("oneshot", "wrote files",
                           "no tests, no execution, no iteration")
         else:
             parsed, c = complete_files(ctx.llm, ctx.trace, ONESHOT_SYS, state["request"], "oneshot")
-            files = parsed.get("files", {})
-            ctx.trace.add("oneshot", "wrote files", ", ".join(files),
+            # the same write filter as the Developer, so B0 keeps what the sandbox would run
+            screened = screen_writes(parsed.get("files", {}))
+            files, blocked = screened.allowed, screened.blocked
+            ctx.trace.add("oneshot", "wrote files", ", ".join(files)
+                          + (f", BLOCKED {blocked}" if blocked else "")
+                          + (f", DROPPED outside tool/ {screened.refused}" if screened.refused else ""),
                           latency_ms=c.latency_ms, tokens_in=c.tokens_in,
-                          tokens_out=c.tokens_out)
+                          tokens_out=c.tokens_out,
+                          extra={"blocked_paths": blocked, "refused_paths": screened.refused})
         return {"files": files, "verdict": "shipped", "halt_reason": "b0 one-shot",
+                "blocked_writes": [*(state.get("blocked_writes") or []), *blocked],
                 "nodes": state.get("nodes", 0) + 1}
     return node
 

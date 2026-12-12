@@ -17,17 +17,21 @@ code holds because that node never reads `files`, not because the state hides it
                                                            tests_hash   (write-once);
                                                            unverified, verdict, status,
                                                            halt_reason when no suite validates
-    developer     spec, plan, result                       files, attempt
+    developer     spec, plan, result                       files, attempt,
+                                                           blocked_writes (append only)
     executor      files, tests                             result, fingerprints
     reviewer      spec, tests, files, result,              verdict, review_notes,
-                  attempt, replans                         replans, replan_granted
+                  attempt, replans, blocked_writes         replans, replan_granted
                   (rule-based checks, no model call)
     exit          files, verdict, unverified               verdict, halt_reason
 
-Two rules that are easy to break by accident:
+Rules that are easy to break by accident:
 
 * ``tests`` is write-once. The Test Author returns early when ``tests_frozen``
   is set, so a replan never regenerates the suite the run is scored against.
+* ``blocked_writes`` is the only evidence for the restricted-write veto. The
+  write filter appends to it and nothing resets it. ``review_notes`` is free
+  text for people and also quotes model output, so no guardrail decides on it.
 * ``attempt`` is per PLAN, not per run. The Planner resets it, because a fresh
   design deserves a fresh repair budget. ``replans`` is per run and is never
   reset.
@@ -217,7 +221,8 @@ class OstraconState(TypedDict, total=False):
     verdict: str                    # accept | reject | shipped | rejected | unverified
     unverified: bool                # internal verification incomplete: no valid suite or a known immutable-suite gap
     halt_reason: str
-    review_notes: list[str]
+    review_notes: list[str]         # free text for people; no guardrail decides on it
+    blocked_writes: list[str]       # restricted paths a model tried to write, whole run
     review_failure_kind: ReviewFailureKind
     review_failure_reason: str
 
