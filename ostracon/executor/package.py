@@ -25,6 +25,8 @@ def normalize_package(files: dict[str, str]) -> dict[str, str]:
     file is left exactly where the model put it — its own imports keep
     resolving exactly as it wrote them — and one small tool/__main__.py is
     added that re-executes whichever file looks like the model's entry point.
+    The sandbox writes only files under tool/ (guardrails/paths.py: is_tool_file),
+    so in a scored run the shim helps only an entry file elsewhere under tool/.
     """
     if "tool/__main__.py" in files:
         return files                      # already correct, nothing to do

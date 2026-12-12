@@ -36,11 +36,13 @@ TESTS = {
 }
 FILES = {"tool/__init__.py": "", "tool/__main__.py": "print('hi')\n"}
 
-GOLDEN_PYTEST = [
-    "python", "-I", "-m", "pytest", "-q", "--tb=short",
-    "-p", "no:cacheprovider", "--import-mode=importlib", "--",
-    "./tests/test_a.py", "./tests/sub/test_b.py",
-]
+def golden_pytest(rootdir: str, inifile: str) -> list[str]:
+    return [
+        "python", "-I", "-m", "pytest", "-q", "--tb=short",
+        "-p", "no:cacheprovider", "--import-mode=importlib",
+        "--noconftest", "-c", inifile, "--rootdir", rootdir, "--",
+        "./tests/test_a.py", "./tests/sub/test_b.py",
+    ]
 
 
 def golden_docker(root: Path) -> list[str]:
@@ -61,7 +63,7 @@ def golden_docker(root: Path) -> list[str]:
         "-v", f"{root}:/work:ro",
         "-w", "/work",
         os.environ.get("OSTRACON_SANDBOX_IMAGE", DEFAULT_IMAGE),
-        *GOLDEN_PYTEST,
+        *golden_pytest("/work", "/work/.ostracon-pytest.ini"),
     ]
 
 
@@ -81,6 +83,7 @@ class FakeDocker:
         self.calls: list[tuple[list[str], dict]] = []
         self.root: Path | None = None
         self.env: dict[str, str] | None = None
+        self.runner_ini: str | None = None
 
     def __call__(self, cmd, **kwargs):
         self.calls.append((list(cmd), kwargs))
@@ -93,6 +96,7 @@ class FakeDocker:
         roots = list(self.tmp_path.glob("ostracon-run-*"))
         assert len(roots) == 1
         self.root, self.env = roots[0], kwargs["env"]
+        self.runner_ini = (self.root / ".ostracon-pytest.ini").read_text(encoding="utf-8")
         if self.time_out:
             raise subprocess.TimeoutExpired(cmd, kwargs["timeout"], output=b"partial")
         return subprocess.CompletedProcess(cmd, 0, "2 passed in 0.01s\n", "")
@@ -122,7 +126,7 @@ def run_executor(force_local: bool = False) -> dict:
 
 
 def test_the_runner_protocol_and_image_name_are_unchanged():
-    assert harness.RUNNER_PROTOCOL == "isolated-frozen-files-v2"
+    assert harness.RUNNER_PROTOCOL == "isolated-frozen-files-v3"
     assert harness.IMAGE == os.environ.get("OSTRACON_SANDBOX_IMAGE", DEFAULT_IMAGE)
 
 
@@ -133,6 +137,7 @@ def test_docker_run_uses_the_exact_golden_command_and_environment(fake):
     assert docker.root is not None
     run_cmd, run_kwargs = docker.calls[1]
     assert run_cmd == golden_docker(docker.root)
+    assert docker.runner_ini == "[pytest]\n"
     assert run_kwargs == {"cwd": None, "capture_output": True, "encoding": "utf-8",
                           "errors": "replace", "timeout": TIMEOUT_S, "env": golden_env()}
     assert docker.env is not None
@@ -172,6 +177,7 @@ def test_local_run_uses_the_golden_pytest_command_in_the_work_directory(fake):
     assert result["contained"] is False and result["local_execution_requested"] is True
     assert len(docker.calls) == 1
     run_cmd, run_kwargs = docker.calls[0]
-    assert run_cmd == GOLDEN_PYTEST
+    assert run_cmd == golden_pytest(str(docker.root), str(docker.root / ".ostracon-pytest.ini"))
+    assert docker.runner_ini == "[pytest]\n"
     assert run_kwargs == {"cwd": docker.root, "capture_output": True, "encoding": "utf-8",
                           "errors": "replace", "timeout": TIMEOUT_S, "env": golden_env()}

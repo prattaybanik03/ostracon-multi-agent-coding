@@ -22,16 +22,26 @@ from ostracon.guardrails.containment import (
 )
 
 PYTEST = ["python", "-I", "-m", "pytest", "-q", "--tb=short",
-          "-p", "no:cacheprovider", "--import-mode=importlib", "--"]
+          "-p", "no:cacheprovider", "--import-mode=importlib",
+          "--noconftest", "-c", "/w/runner.ini", "--rootdir", "/w", "--"]
 
 
 def test_the_runner_protocol_is_part_of_the_run_identity_and_unchanged():
-    assert RUNNER_PROTOCOL == "isolated-frozen-files-v2"
+    assert RUNNER_PROTOCOL == "isolated-frozen-files-v3"
 
 
 def test_pytest_argv_puts_every_target_after_the_separator():
-    assert pytest_argv(["./tests/test_a.py", "./-k.py"]) == [*PYTEST, "./tests/test_a.py", "./-k.py"]
-    assert pytest_argv([]) == PYTEST
+    argv = pytest_argv(["./tests/test_a.py", "./-k.py"], rootdir="/w", inifile="/w/runner.ini")
+    assert argv == [*PYTEST, "./tests/test_a.py", "./-k.py"]
+    assert pytest_argv([], rootdir="/w", inifile="/w/runner.ini") == PYTEST
+
+
+def test_pytest_takes_its_config_only_from_the_runner_file():
+    argv = pytest_argv(["./tests/test_a.py"], rootdir="/w", inifile="/w/runner.ini")
+    options = argv[:argv.index("--")]
+    assert "--noconftest" in options
+    assert options[options.index("-c") + 1] == "/w/runner.ini"
+    assert options[options.index("--rootdir") + 1] == "/w"
 
 
 def test_docker_argv_with_default_limits_is_the_golden_command():

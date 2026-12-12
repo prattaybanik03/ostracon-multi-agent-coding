@@ -20,6 +20,12 @@ _SUMMARY_LINE = re.compile(
     r"^.*?\b\d+ (?:passed|failed|errors?|skipped|xfailed|xpassed)\b.*?\bin \d+(?:\.\d+)?s.*$", re.M
 )
 _COUNTS = re.compile(r"(\d+) (passed|failed|errors|error|skipped|xfailed|xpassed)")
+# Every "<n> <word>" count on the summary line. A count that is not a known outcome or a
+# warning (`deselected`, or a word some plugin adds) means not every frozen test ran and
+# passed, so it counts as a failure.
+_ANY_COUNT = re.compile(r"(\d+) ([A-Za-z]+)")
+_KNOWN_WORDS = frozenset({"passed", "failed", "error", "errors", "skipped", "xfailed", "xpassed",
+                          "warning", "warnings"})
 # "FAILED tests/test_acceptance.py::test_renames_by_glob - AssertionError: ..."
 _SHORT = re.compile(r"^(FAILED|ERROR)\s+(\S+?)(?:\s+-\s+(.*))?$", re.M)
 # "tests/test_acceptance.py:41: AssertionError"
@@ -94,10 +100,13 @@ def parse(
         )
 
     summary_lines = _SUMMARY_LINE.findall(raw)
+    summary = summary_lines[-1] if summary_lines else ""
     counts = {k: 0 for k in ("passed", "failed", "error", "errors", "skipped", "xfailed", "xpassed")}
-    for n, word in _COUNTS.findall(summary_lines[-1] if summary_lines else ""):
+    for n, word in _COUNTS.findall(summary):
         counts[word] += int(n)
     errors = counts["error"] + counts["errors"]
+    unknown = [(int(n), word) for n, word in _ANY_COUNT.findall(summary)
+               if word not in _KNOWN_WORDS and int(n) > 0]
 
     cases: list[FailureCase] = []
     details = _failure_details(raw)
@@ -115,8 +124,12 @@ def parse(
     locs = _LOC.findall(raw)
     for case, loc in zip(cases, locs, strict=False):
         case.file, case.line = loc[0], int(loc[1])
+    cases += [FailureCase(test_id="<suite>", kind="collection",
+                          message=f"pytest reported {n} {word}: every frozen test must run and pass")
+              for n, word in unknown]
 
-    failed = counts["failed"] + errors
+    not_run = sum(n for n, _ in unknown)
+    failed = counts["failed"] + errors + not_run
     total = counts["passed"] + failed + counts["skipped"] + counts["xfailed"] + counts["xpassed"]
 
     # a crash produces no summary line at all. Two different crashes must not

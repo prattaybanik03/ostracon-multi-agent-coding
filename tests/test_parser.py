@@ -138,3 +138,23 @@ def test_truncated_summary_message_is_still_classified_as_assertion():
     assert [c.kind for c in report.cases] == ["assertion", "assertion"]
     assert report.cases[0].message == "AssertionError: assert 0 == 1"
     assert report.cases[1].message == "AssertionError: assert '0' in ''"
+
+
+def test_a_deselected_test_means_the_suite_is_not_green():
+    # A model-written pytest config with `-k` drops the failing test and leaves only passes.
+    report = parse("1 passed, 1 deselected in 0.01s\n", exit_code=0)
+    assert not report.green
+    assert (report.passed, report.failed, report.total) == (1, 1, 2)
+    assert report.cases[0].test_id == "<suite>" and "deselected" in report.cases[0].message
+
+
+def test_a_count_word_the_parser_does_not_know_means_not_green():
+    report = parse("1 passed, 1 rerun in 0.01s\n", exit_code=0)
+    assert not report.green
+    assert (report.passed, report.failed, report.total) == (1, 1, 2)
+    assert "rerun" in report.cases[0].message
+
+
+def test_warnings_do_not_change_a_green_result():
+    assert parse("1 passed, 1 warning in 0.01s\n", exit_code=0).green
+    assert parse("2 passed, 3 warnings in 0.01s\n", exit_code=0).green

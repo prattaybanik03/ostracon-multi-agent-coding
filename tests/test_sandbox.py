@@ -7,6 +7,10 @@ it at tool/__main__.py, even though the Planner's system prompt states that
 requirement directly. Since every reference test invokes
 `python -m tool ...`, a plan that doesn't produce that exact path can never
 pass, no matter how correct the underlying logic is.
+
+The sandbox writes a model's file only under tool/, so in a scored run the shim
+helps an entry file under tool/ with another name. A flat script outside tool/
+is not written at all.
 """
 from ostracon.executor.package import normalize_package
 from ostracon.guardrails.sandbox import run_tests
@@ -59,13 +63,24 @@ def test_leaves_files_unchanged_when_no_entry_point_is_recognisable():
     assert normalize_package(files) == files
 
 
-def test_flat_entry_point_actually_runs_via_python_dash_m_tool():
-    """The end-to-end proof: a flat, non-tool-named file must still pass
-    the reference suite's `python -m tool` invocation, with no Docker and no
-    model involved."""
+def test_an_entry_file_under_tool_runs_via_python_dash_m_tool():
+    """The end-to-end proof: an entry file under tool/ that is not __main__.py
+    must still pass the reference suite's `python -m tool` invocation, with no
+    Docker and no model involved."""
+    outcome = run_tests(
+        files={"tool/wordcount.py": FLAT_TOOL},
+        tests={"tests/test_acceptance.py": TEST_SUITE},
+        force_local=True,
+    )
+    assert outcome.report.green, outcome.report.raw
+    assert outcome.ignored == []
+
+
+def test_a_flat_entry_file_outside_tool_is_not_written():
     outcome = run_tests(
         files={"wordcount.py": FLAT_TOOL},
         tests={"tests/test_acceptance.py": TEST_SUITE},
         force_local=True,
     )
-    assert outcome.report.green, outcome.report.raw
+    assert not outcome.report.green
+    assert outcome.ignored == ["wordcount.py"]

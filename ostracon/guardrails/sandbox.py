@@ -10,7 +10,9 @@ Two independent jobs:
 2. Integrity. Test files are restored from the frozen copy before *every* run.
    This is defence layer 2 of 4 against the system gaming its own metric: even
    if a patch reaches a test file, the change never survives to the run that
-   scores it.
+   scores it. A model's file is written only if it is Python source under tool/,
+   and pytest reads only the runner's own config file, so no file a model writes
+   can change how the tests run.
 
 Docker is required unless the caller explicitly requests local execution. This is the
 only module in ostracon/guardrails that does I/O.
@@ -31,8 +33,17 @@ from pathlib import Path
 from ..executor.package import normalize_package
 from ..executor.parser import parse
 from ..state import FailureCase, FailureReport
-from .containment import DockerLimits, confirm_completed, docker_argv, pytest_argv, runner_env
-from .paths import escapes_work_dir, is_reserved
+from .containment import (
+    CONTAINER_WORK_DIR,
+    RUNNER_INI,
+    RUNNER_INI_TEXT,
+    DockerLimits,
+    confirm_completed,
+    docker_argv,
+    pytest_argv,
+    runner_env,
+)
+from .paths import escapes_work_dir, is_reserved, is_tool_file
 
 IMAGE = os.getenv("OSTRACON_SANDBOX_IMAGE", "ostracon-sandbox:latest")
 log = logging.getLogger("ostracon.sandbox")
@@ -42,8 +53,9 @@ class RunOutcome:
     report: FailureReport
     contained: bool          # True = ran in Docker
     workdir: str
-    ignored: list[str] = field(default_factory=list)   # files that were not written: pytest-control
-                                                       # files and paths that leave the work directory
+    # Files that were not written: model files outside the tool/ allowlist, and test files
+    # that are reserved or would leave the work directory.
+    ignored: list[str] = field(default_factory=list)
 
 
 class SandboxUnavailable(RuntimeError):
@@ -112,24 +124,31 @@ def _run_in_directory(root: Path, files: dict[str, str], tests: dict[str, str],
     # non-root uid (1000:1000) that is rarely the host uid (e.g. on CI
     # runners), so without this the container can't even enter /work.
     os.chmod(root, 0o755)
-    escaping = sorted(p for p in [*files, *tests] if escapes_work_dir(p))
-    if escaping:
-        log.warning("refusing to write outside the work directory: %s", escaping)
-    ignored = sorted({p for p in files if is_reserved(p)} | set(escaping))
-    _materialise(normalize_package({k: v for k, v in files.items()
-                                    if not is_reserved(k) and not escapes_work_dir(k)}),
-                 {k: v for k, v in tests.items() if not escapes_work_dir(k)}, root)
+    # A model's file is written only under tool/. Anything else could sit next to the frozen
+    # tests, configure pytest, or be read as another name by the host's file system.
+    tool_files = {path: source for path, source in files.items() if is_tool_file(path)}
+    frozen = {path: source for path, source in tests.items()
+              if not escapes_work_dir(path) and not is_reserved(path)}
+    ignored = sorted((files.keys() - tool_files.keys()) | (tests.keys() - frozen.keys()))
+    if ignored:
+        log.warning("not writing these files to the sandbox: %s", ignored)
+    _materialise(normalize_package(tool_files), frozen, root)
+    # Written last, so that no other file can replace it.
+    (root / RUNNER_INI).write_text(RUNNER_INI_TEXT, encoding="utf-8")
     use_docker = not force_local
 
-    targets = ["./" + path.replace("\\", "/") for path in tests
-               if not escapes_work_dir(path) and path.endswith(".py")]
+    targets = ["./" + path.replace("\\", "/") for path in frozen if path.endswith(".py")]
     if not targets:
         report = FailureReport(failed=1, total=1, cases=[FailureCase(
             test_id="<suite>", kind="collection", message="no frozen Python test files supplied")])
         # Nothing was executed, so nothing ran outside Docker: report the mode that was asked for.
         # This is a failed run of the model, not an infrastructure fault.
         return RunOutcome(report=report, contained=use_docker, workdir=str(root), ignored=ignored)
-    pytest_command = pytest_argv(targets)
+    if use_docker:
+        rootdir, inifile = CONTAINER_WORK_DIR, f"{CONTAINER_WORK_DIR}/{RUNNER_INI}"
+    else:
+        rootdir, inifile = str(root), str(root / RUNNER_INI)
+    pytest_command = pytest_argv(targets, rootdir=rootdir, inifile=inifile)
 
     container = f"ostracon-{uuid.uuid4().hex[:12]}"
     if use_docker:
