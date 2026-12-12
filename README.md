@@ -20,6 +20,11 @@ Docker container, and plain code, not a model, decides what ships), the evaluati
 tasks and the per-task results. The main lesson turned out to be about trust: the full system's own
 "shipped" label was right for only 6 of the 21 runs that carried it.
 
+[![Captioned demo: a recorded run the system shipped that passed 8 of 10 sealed tests, a run stopped by the oscillation guard, and an integrity veto in mock mode](docs/img/demo.gif)](docs/demo.mp4)
+
+*An 86-second captioned demo with no sound. [Full-quality video (MP4)](docs/demo.mp4) ·
+[Live console](https://ostracon-console.onrender.com/)*
+
 ## At a glance
 
 | | |
@@ -27,7 +32,7 @@ tasks and the per-task results. The main lesson turned out to be about trust: th
 | **Question** | For turning a request into a working Python tool, do three model agents with repair and replan loops solve more tasks than one model call, and is the extra cost worth it? |
 | **Answer** | Not in our run. One call solved 17 of 48 tasks at 512.8 tokens per run; the full system solved 13 of 48 at 12,064.9. The loops added one solved task over the same pipeline without them (13 against 12, p = 1.0). |
 | **The catch** | One local model (qwen2.5-coder:14b), one seed, 48 tasks: too few to detect a modest difference in either direction. |
-| **Try it** | `streamlit run ui/app.py`: eight recorded runs from the final evaluation, and a mock mode with no model and no keys. |
+| **Try it** | The [live console](https://ostracon-console.onrender.com/), or `streamlit run ui/app.py`: eight recorded runs from the final evaluation, and a mock mode with no model and no keys. |
 | **Built by** | Prattay Banik (system and evaluation), with teammates Alexander Forster and Liam Healey, as a COS30018 group assignment at Swinburne University of Technology. See [Credits](#credits-licence-and-citation). |
 
 ## Contents
