@@ -9,8 +9,8 @@ import json
 import pytest
 
 import eval.harness as harness
-from ostracon.budget import Budget
 from ostracon.graph import build
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion
 from ostracon.nodes import ONESHOT_SYS, Context, build_nodes
 from ostracon.telemetry import Trace

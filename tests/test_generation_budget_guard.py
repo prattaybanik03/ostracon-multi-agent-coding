@@ -1,8 +1,8 @@
 import pytest
 
 from eval.harness import run_one
-from ostracon.budget import Budget
-from ostracon.graph import GenerationBudgetExhausted, _metered
+from ostracon.graph import _metered
+from ostracon.guardrails.budget import Budget, GenerationBudgetExhausted, generation_refused
 from ostracon.nodes import Context
 from ostracon.telemetry import Trace
 
@@ -36,3 +36,20 @@ def test_harness_records_budget_stop_as_normal_unsolved_run():
     assert not row["solved"]
     assert row["error"] == ""
     assert row["halt_reason"] == "halted: token budget exhausted"
+
+
+def test_generation_refused_names_the_spent_budget_and_checks_wall_clock_first():
+    b = Budget(wall_clock_s=10, max_tokens=100)
+    assert generation_refused(9.99, 99, b) == ""
+    assert generation_refused(10, 0, b) == "halted: wall-clock budget exhausted"
+    assert generation_refused(0, 100, b) == "halted: token budget exhausted"
+    assert generation_refused(10, 100, b) == "halted: wall-clock budget exhausted"
+
+
+def test_generation_budget_exhausted_is_one_class_shared_by_graph_run_and_harness():
+    import eval.harness
+    import ostracon.graph
+    import ostracon.run
+    assert ostracon.graph.GenerationBudgetExhausted is GenerationBudgetExhausted
+    assert ostracon.run.GenerationBudgetExhausted is GenerationBudgetExhausted
+    assert eval.harness.GenerationBudgetExhausted is GenerationBudgetExhausted

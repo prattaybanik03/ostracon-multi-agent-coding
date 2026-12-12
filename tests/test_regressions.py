@@ -8,8 +8,8 @@ from streamlit.testing.v1 import AppTest
 
 from eval.harness import run_one
 from ostracon.artifacts import emit
-from ostracon.budget import Budget
 from ostracon.executor.parser import parse
+from ostracon.guardrails.budget import Budget
 from ostracon.state import FailureReport
 from ui.events import RunSummary, save_run
 

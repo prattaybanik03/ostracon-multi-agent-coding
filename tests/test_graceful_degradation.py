@@ -8,8 +8,8 @@ import json
 
 import pytest
 
-from ostracon.budget import Budget
 from ostracon.graph import build
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import LLM, Completion
 from ostracon.nodes import Context
 from ostracon.routing import decide_after_developer, decide_after_testauthor

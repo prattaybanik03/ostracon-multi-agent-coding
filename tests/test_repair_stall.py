@@ -7,7 +7,7 @@ change nothing; the retry has to be prompted and sampled differently.
 """
 import json
 
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion
 from ostracon.nodes import Context, build_nodes
 from ostracon.routing import decide_after_execute, halt_reason, oscillating

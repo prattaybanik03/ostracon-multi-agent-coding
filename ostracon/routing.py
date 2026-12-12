@@ -13,7 +13,7 @@ return only the next node.
 """
 from __future__ import annotations
 
-from .budget import Budget
+from .guardrails.budget import Budget, budget_exhausted
 from .state import OstraconState, repeat_count
 
 # (next node, rule name, human-readable reason, evidence)
@@ -34,20 +34,6 @@ def oscillating(state: OstraconState, max_stalls: int = 1) -> bool:
     run B3 averaged 0.48 completed repairs of 4.
     """
     return repeat_count(state.get("fingerprints") or []) >= max_stalls
-
-
-def budget_exhausted(state: OstraconState, budget: Budget) -> str:
-    """Which run-level budget is spent: "wall-clock", "token", or "" if neither.
-
-    Both are checked between graph steps, so a single model call is never cut
-    short (that is what the per-call timeout is for). ``elapsed_s`` and
-    ``tokens_used`` are written to the state after every node by graph.build.
-    """
-    if state.get("elapsed_s", 0) >= budget.wall_clock_s:
-        return "wall-clock"
-    if state.get("tokens_used", 0) >= budget.max_tokens:
-        return "token"
-    return ""
 
 
 def decide_after_execute(state: OstraconState, budget: Budget) -> Route:

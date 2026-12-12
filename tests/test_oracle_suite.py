@@ -6,7 +6,7 @@ without the option the Test Author behaves as before.
 """
 import json
 
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, build_nodes
 from ostracon.state import suite_hash

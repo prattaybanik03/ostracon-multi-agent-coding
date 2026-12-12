@@ -3,10 +3,10 @@ import pytest
 
 from eval.harness import run_one
 from ostracon import graph
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.recovery import rejected_snapshot
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context
-from ostracon.recovery import rejected_snapshot
 from ostracon.run import main
 from ostracon.telemetry import Trace
 from ui.systems.ostracon_system import run_ostracon

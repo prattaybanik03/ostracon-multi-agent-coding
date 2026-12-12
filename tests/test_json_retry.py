@@ -5,7 +5,7 @@ import pytest
 
 from eval.harness import run_one
 from ostracon import run as run_cli
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import LLM, Completion
 from ostracon.model_json import RETRY_NOTE, ModelOutputError, complete_json
 from ostracon.nodes import Context, planner

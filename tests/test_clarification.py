@@ -4,7 +4,7 @@ import json
 import pytest
 
 import ostracon.graph as graph
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion, MockLLM
 from ostracon.nodes import Context, planner
 from ostracon.routing import after_planner, halt_reason

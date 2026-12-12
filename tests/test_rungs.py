@@ -6,8 +6,8 @@ firing, every number in the results is wrong and nothing else would catch it.
 """
 import pytest
 
-from ostracon.budget import Budget
 from ostracon.graph import RUNGS, build
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, FakeWorld
 from ostracon.state import suite_hash

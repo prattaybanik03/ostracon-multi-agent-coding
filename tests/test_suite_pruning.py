@@ -147,8 +147,8 @@ def _node_run(monkeypatch, suite_text, reports, finish=""):
     import json as _json
     from types import SimpleNamespace
 
-    from ostracon.budget import Budget
     from ostracon.executor import sandbox
+    from ostracon.guardrails.budget import Budget
     from ostracon.llm import Completion
     from ostracon.nodes import Context
     from ostracon.nodes import testauthor as make_testauthor

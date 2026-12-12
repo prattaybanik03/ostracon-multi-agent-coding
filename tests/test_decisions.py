@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from ostracon.budget import Budget
 from ostracon.graph import build
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import MODEL_OUTPUT_CHARS, Context, FakeWorld, developer, planner, reviewer
 from ostracon.routing import (

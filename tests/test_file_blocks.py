@@ -5,8 +5,8 @@ correctly, and small models often get that wrong. Plain blocks need no escaping.
 """
 import pytest
 
-from ostracon.budget import Budget
 from ostracon.file_blocks import complete_files, parse_file_blocks, parse_reply
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion
 from ostracon.model_json import ModelOutputError
 from ostracon.nodes import Context, developer

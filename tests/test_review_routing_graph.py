@@ -2,7 +2,7 @@
 import pytest
 
 from ostracon import graph
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context
 from ostracon.state import suite_hash

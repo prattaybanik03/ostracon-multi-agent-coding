@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import Completion, extract_json
 from ostracon.model_json import ModelOutputError
 from ostracon.nodes import Context, planner

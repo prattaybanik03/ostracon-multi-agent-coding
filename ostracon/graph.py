@@ -20,9 +20,14 @@ from collections.abc import Callable
 from copy import deepcopy
 from typing import Any
 
-from .budget import Budget
+from .guardrails.budget import (
+    GENERATION_NODES,
+    Budget,
+    GenerationBudgetExhausted,
+    generation_refused,
+)
+from .guardrails.recovery import rejected_snapshot
 from .nodes import Context, build_nodes
-from .recovery import rejected_snapshot
 from .routing import (
     decide_after_developer,
     decide_after_execute,
@@ -96,13 +101,6 @@ def _assemble(nodes: dict[str, Callable], entry: str, edges: dict[str, Any],
 # ---------------------------------------------------------------------------
 
 
-GENERATION_NODES = frozenset({"oneshot", "planner", "testauthor", "developer"})
-
-
-class GenerationBudgetExhausted(RuntimeError):
-    """A new generation node was refused after its run budget was exhausted."""
-
-
 def _metered(node: Callable, ctx: Context, started: float, name: str = "") -> Callable:
     """Record elapsed time and tokens in the state after every node, so routing
     can enforce the wall-clock and token budgets (routing has no clock of its own).
@@ -114,10 +112,10 @@ def _metered(node: Callable, ctx: Context, started: float, name: str = "") -> Ca
     """
     def run(state: OstraconState) -> dict:
         if name in GENERATION_NODES:
-            if time.monotonic() - started >= ctx.budget.wall_clock_s:
-                raise GenerationBudgetExhausted("halted: wall-clock budget exhausted")
-            if getattr(ctx.trace, "tokens", 0) >= ctx.budget.max_tokens:
-                raise GenerationBudgetExhausted("halted: token budget exhausted")
+            refused = generation_refused(time.monotonic() - started,
+                                         getattr(ctx.trace, "tokens", 0), ctx.budget)
+            if refused:
+                raise GenerationBudgetExhausted(refused)
         out = node(state)
         files = out.get("files")
         snapshots = getattr(ctx.trace, "snapshots", None)

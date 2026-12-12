@@ -4,7 +4,7 @@ import json
 import pytest
 
 from ostracon.artifacts import emit
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, exit_node, reviewer
 from ostracon.routing import (

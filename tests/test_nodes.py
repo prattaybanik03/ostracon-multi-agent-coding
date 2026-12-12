@@ -8,7 +8,7 @@ other branch instead.
 """
 import json
 
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, planner
 from ostracon.telemetry import Trace

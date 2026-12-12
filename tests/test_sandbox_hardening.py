@@ -4,8 +4,9 @@ import subprocess
 
 import pytest
 
-from ostracon.budget import Budget
-from ostracon.executor.sandbox import docker_available, is_reserved, run_tests
+from ostracon.executor.sandbox import docker_available, run_tests
+from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.paths import is_reserved
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, developer
 from ostracon.telemetry import Trace

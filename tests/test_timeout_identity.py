@@ -3,7 +3,7 @@ from argparse import Namespace
 
 from eval import harness
 from eval.harness import run_identity
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import OllamaLLM
 
 

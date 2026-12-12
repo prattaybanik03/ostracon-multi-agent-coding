@@ -29,9 +29,9 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ostracon.budget import Budget  # noqa: E402
 from ostracon.executor.sandbox import docker_available  # noqa: E402
 from ostracon.graph import RUNGS  # noqa: E402
+from ostracon.guardrails.budget import Budget  # noqa: E402
 from ostracon.nodes import FakeWorld  # noqa: E402
 from ui.capabilities import ollama_up  # noqa: E402
 from ui.events import Event, RunSummary, list_runs, load_run, save_run  # noqa: E402

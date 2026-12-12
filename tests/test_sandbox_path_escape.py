@@ -4,8 +4,9 @@ import os
 
 import pytest
 
-from ostracon.budget import Budget
-from ostracon.executor.sandbox import SandboxUnavailable, escapes_work_dir, run_tests
+from ostracon.executor.sandbox import SandboxUnavailable, run_tests
+from ostracon.guardrails.budget import Budget
+from ostracon.guardrails.paths import escapes_work_dir
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, developer
 from ostracon.telemetry import Trace

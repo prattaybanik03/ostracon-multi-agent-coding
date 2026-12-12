@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from typing import Any
 
 
-def rejected_snapshot(latest: dict | None, initial: dict, reason: str) -> dict:
+def rejected_snapshot(latest: dict[str, Any] | None, initial: dict[str, Any],
+                      reason: str) -> dict[str, Any]:
     """Keep completed artifacts for inspection; an interrupted run is rejected."""
     recovered = deepcopy(latest if latest is not None else initial)
     recovered.update(verdict="rejected", status="failed", halt_reason=reason)

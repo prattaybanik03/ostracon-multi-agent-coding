@@ -1,6 +1,6 @@
 """eval/harness.py: a finished row must always say why the run stopped."""
 from eval.harness import run_one
-from ostracon.budget import Budget
+from ostracon.guardrails.budget import Budget
 
 TASK = {"id": "t", "tier": "simple", "prompt": "a tool",
         "reference_tests": "def test_ok():\n    assert True\n"}

@@ -3,8 +3,8 @@ import json
 
 from eval.harness import main as harness_main
 from eval.harness import markdown_detail, quality, summarise, trace_stats
-from ostracon.budget import Budget
 from ostracon.executor.sandbox import RunOutcome
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, executor
 from ostracon.state import FailureCase, FailureReport

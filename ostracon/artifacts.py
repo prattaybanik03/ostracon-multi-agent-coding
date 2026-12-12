@@ -6,7 +6,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from .executor.sandbox import escapes_work_dir, is_reserved, normalize_package
+from .executor.sandbox import normalize_package
+from .guardrails.paths import escapes_work_dir, is_reserved
 from .state import suite_hash
 
 NOTE = "OSTRACON_RESULT.md"

@@ -1,8 +1,8 @@
 """--max-replan N allows N replans: not N-1, which is what an off-by-one used to give."""
 import pytest
 
-from ostracon.budget import Budget
 from ostracon.graph import build
+from ostracon.guardrails.budget import Budget
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, FakeWorld
 from ostracon.routing import after_review, halt_reason

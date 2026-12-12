@@ -1,11 +1,11 @@
 """The wall-clock and token budgets are enforced, not just declared."""
 
 
-from ostracon.budget import Budget
 from ostracon.graph import build
+from ostracon.guardrails.budget import Budget, budget_exhausted
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, FakeWorld
-from ostracon.routing import after_execute, after_review, budget_exhausted, halt_reason
+from ostracon.routing import after_execute, after_review, halt_reason
 from ostracon.telemetry import Trace
 
 FAILING = {"result": {"green": False}, "attempt": 0, "nodes": 4}

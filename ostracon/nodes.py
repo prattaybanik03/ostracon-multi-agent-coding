@@ -38,13 +38,12 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .budget import Budget
-from .executor.sandbox import escapes_work_dir, is_reserved
 from .file_blocks import complete_files
+from .guardrails.budget import Budget, budget_exhausted
+from .guardrails.paths import partition_writes
 from .llm import LLM, Completion, extract_code
 from .model_json import complete_json
 from .review_checks import hardcoded_fixtures, stated_exit_codes, untested_examples
-from .routing import budget_exhausted
 from .state import (
     FailureCase,
     FailureReport,
@@ -992,9 +991,7 @@ def developer(ctx: Context) -> Callable:
         # defence layer 1: path restriction. The model cannot reach tests/, and cannot
         # write the files that control how pytest runs (conftest.py and friends), which
         # could make a failing suite report green.
-        blocked = [p for p in written
-                   if p.startswith("tests/") or escapes_work_dir(p) or is_reserved(p)]
-        clean = {k: v for k, v in written.items() if k not in blocked}
+        clean, blocked = partition_writes(written)
         # plan adherence (a guard, not one of the integrity layers). Off-plan paths are
         # dropped, not vetoed:
         # they are a model mistake, not an attempt to cheat.
