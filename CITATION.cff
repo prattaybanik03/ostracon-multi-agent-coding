@@ -11,6 +11,9 @@ authors:
     given-names: "Liam"
 license: MIT
 version: "1.0.0"
+date-released: "2026-12-12"
+repository-code: "https://github.com/prattaybanik03/ostracon-multi-agent-coding"
+url: "https://ostracon-console.onrender.com/"
 abstract: >-
   Ostracon is a multi-agent system that tries to turn a natural-language
   request into a tested Python command-line tool, and each run ends shipped,
