@@ -125,23 +125,26 @@ edges.
 
 The model writes code that we then execute, and writes the tests that decide whether that code
 ships. So the guardrails live in code, outside the model, and the suite in [`tests/`](tests)
-exercises them. Paths below are under `ostracon/` unless they say otherwise.
+exercises them. They live together in [`ostracon/guardrails/`](ostracon/guardrails): every
+module there is pure policy except `sandbox.py`, which applies it through Docker. Paths below are
+under `ostracon/` unless they say otherwise.
 
 | Guardrail | What it enforces | When it fires | Where |
 |---|---|---|---|
-| Docker required | Model-written code never runs on the host unless the caller passes `--local-sandbox`. | The run halts with a named reason; nothing executes. | `executor/sandbox.py`: `run_tests` |
-| Container limits | No network, 512 MB memory, 1 CPU, 128 processes, non-root user, no Linux capabilities, read-only source and filesystem except two 64 MB scratch folders. | The blocked action fails inside the container and shows up as a test failure. | `executor/sandbox.py`: `_run_in_directory` |
-| Docker run check | Docker must confirm the container started and finished with the reported exit code. | The run halts instead of scoring a launch failure as a test failure. | `executor/sandbox.py`: `_docker_state` |
-| Suite time limit | Each pytest run is killed after 60 s. | Recorded as a timeout failure. | `budget.py`: `test_timeout_s`; `executor/sandbox.py`: `run_tests` |
-| Write restrictions | The Developer cannot write `tests/`, files that control pytest (`conftest.py` and others), or paths outside the work folder. | The write is dropped and noted; at review the note is an **integrity veto**: the run ends rejected, with no replan. | `nodes.py`: `developer`; `executor/sandbox.py`: `is_reserved`, `escapes_work_dir` |
-| Test validation | A suite must fail against an empty tool and, where its expected output allows the check, must not pass a tool that prints one constant string. At most 3 candidate suites. | The suite is regenerated; after 3 failures the code is written without one and labelled unverified. | `nodes.py`: `testauthor`, `assess_empty_tool_run`, `constant_stdout_probe` |
-| Frozen suite | Tests are rewritten from the frozen copy before every run, and the Reviewer recomputes the suite's hash. | A changed hash is also an integrity veto. | `executor/sandbox.py`: `_materialise`; `nodes.py`: `reviewer` |
-| Reviewer checks | The suite passed; no test data is pasted into the code; if the request states an error exit status, some test asserts a non-zero exit code. | Pasted test data: reject, replan possible. Missing error test: packaged as unverified. | `nodes.py`: `reviewer`; `review_checks.py`: `hardcoded_fixtures`, `untested_examples` |
-| Repair and replan budgets | At most 4 patches per plan and 2 replans per run. | The run goes to the Reviewer, then ends rejected if no replan is left. | `budget.py`: `Budget`; `routing.py`: `decide_after_execute`, `decide_after_review` |
-| Oscillation guard | **Oscillation**, the same failure three times in a row, stops the repair loop. After one repeat the Developer is told so and sampled at temperature 0.5. | The run goes to the Reviewer instead of spending more patches. | `routing.py`: `oscillating`; `nodes.py`: `developer` |
-| Run budgets | 120,000 tokens and 1,800 s per run, and at most 40 node steps. | No new model step starts; the run ends rejected with the budget named. | `routing.py`: `budget_exhausted`; `graph.py`: `_metered` |
+| Docker required | Model-written code never runs on the host unless the caller passes `--local-sandbox`. | The run halts with a named reason; nothing executes. | `guardrails/sandbox.py`: `run_tests` |
+| Container limits | No network, 512 MB memory, 1 CPU, 128 processes, non-root user, no Linux capabilities, read-only source and filesystem except two 64 MB scratch folders. | The blocked action fails inside the container and shows up as a test failure. | `guardrails/containment.py`: `DockerLimits`, `docker_argv` |
+| Docker run check | Docker must confirm the container started and finished with the reported exit code. | The run halts instead of scoring a launch failure as a test failure. | `guardrails/containment.py`: `confirm_completed`; `guardrails/sandbox.py`: `_docker_state` |
+| Locked test runner | pytest reads no `conftest.py` and takes its settings only from the runner's own config file, so no file in the work folder can change how the tests run. A deselected test counts as a failure. | A rigged config has no effect; the suite is scored as written. | `guardrails/containment.py`: `pytest_argv`; `executor/parser.py` |
+| Suite time limit | Each pytest run is killed after 60 s. | Recorded as a timeout failure. | `guardrails/budget.py`: `test_timeout_s`; `guardrails/sandbox.py`: `run_tests` |
+| Write restrictions | Model-written code may only be Python files under `tool/`. The Developer cannot write `tests/`, files that control pytest (`conftest.py` and others), or paths outside the work folder, in any spelling a Windows or macOS host would read as the same file. | Other paths are dropped and listed. A blocked write is recorded, and at review it is an **integrity veto**: the run ends rejected, with no replan. | `guardrails/paths.py`: `screen_writes`, `is_tool_file`; `nodes.py`: `developer` |
+| Test validation | A suite must fail against an empty tool and, where its expected output allows the check, must not pass a tool that prints one constant string. At most 3 candidate suites. | The suite is regenerated; after 3 failures the code is written without one and labelled unverified. | `guardrails/oracle_gate.py`: `assess_empty_tool_run`, `constant_stdout_probe`; `nodes.py`: `testauthor` |
+| Frozen suite | Tests are rewritten from the frozen copy before every run, and the Reviewer recomputes the suite's hash. | A changed hash is also an integrity veto. | `guardrails/sandbox.py`: `_materialise`; `guardrails/review_gate.py`: `suite_untouched` |
+| Reviewer checks | The suite passed; no test data is pasted into the code; if the request states an error exit status, some test asserts a non-zero exit code. | Pasted test data: reject, replan possible. Missing error test: packaged as unverified. | `guardrails/review_gate.py`: `hardcoded_fixtures`, `untested_examples`, `classify_failure` |
+| Repair and replan budgets | At most 4 patches per plan and 2 replans per run. | The run goes to the Reviewer, then ends rejected if no replan is left. | `guardrails/budget.py`: `Budget`; `guardrails/review_gate.py`: `replan_allowed`; `routing.py` |
+| Oscillation guard | **Oscillation**, the same failure three times in a row, stops the repair loop. After one repeat the Developer is told so and sampled at temperature 0.5. | The run goes to the Reviewer instead of spending more patches. | `guardrails/oscillation.py`: `oscillating`, `stall_sampling` |
+| Run budgets | 120,000 tokens and 1,800 s per run, and at most 40 node steps. | No new model step starts; the run ends rejected with the budget named. | `guardrails/budget.py`: `budget_exhausted`, `generation_refused`; `graph.py`: `_metered` |
 | Exit labels | In B2 and B3, only a run the Reviewer accepted is recorded as shipped. The CLI exits 0 for shipped, 3 for unverified and 1 otherwise. | Not applicable: it records. | `nodes.py`: `exit_node`; `run.py`: `main` |
-| Console lock | Real-model runs on a shared console need a password, and Docker cannot be switched off there. | The real-model switch is disabled. | `ui/app.py` (repository root): `check_password` and the settings panel |
+| Console lock | Real-model runs on a shared console need a password, and Docker cannot be switched off there. | The real-model switch is disabled. | `guardrails/exposure.py`: `ConsolePolicy`, `password_matches`; `ui/app.py` (repository root) |
 
 **What fired in the final run.** No run hit the token, time or step cap, and none was vetoed. In
 B3, 12 runs stopped on oscillation and 1 on the repair budget. So the caps did not cut the full
@@ -154,12 +157,21 @@ Requiring Docker keeps model-written code off the host at the cost of an install
 `--local-sandbox` removes the step and the containment with it. Caps bound what a run can spend, but
 a cap set too low cuts off runs that might have finished.
 
+**A gap we closed after the run.** Files outside `tool/` could make a failing suite pass: for
+example a `.pytest.ini` that deselects the failing test, or a `tests/__init__.py` that rewrites
+pytest's reports. B0's files went to scoring without a filter, so this could have inflated B0's
+score. No run in the final evaluation wrote such a file (every generated file in
+[`eval/results/final_fresh48.json`](eval/results/final_fresh48.json) is under `tool/`), so the
+results stand. The sandbox now writes only Python files under `tool/` and locks pytest's
+configuration, as the table shows. The run itself used the earlier sandbox.
+
 **The gaps we know of.** Budgets are checked between nodes, so one node can overshoot: the Test
 Author can make up to three model calls inside one. The cap is on tokens per run; there is no money
 cap and no cap across a whole evaluation. The Reviewer's checks are heuristics that catch named
 failures, not proof that the code is correct, and the results show how much that matters. The suite
 hash is a 12-character SHA-1 prefix, which catches edits by the model, not a determined attacker.
-And `--local-sandbox` runs model-written code on the host, labelled uncontained.
+And `--local-sandbox` runs model-written code on the host, labelled uncontained. Ostracon is a
+research system, not a hosted service, so we did not harden it further.
 
 ## How we tested it
 
@@ -333,8 +345,9 @@ Every result figure above comes from
 | The six tasks B0 solved and B2 did not | 27-32 |
 
 The model, seed, budget, task-file hash, commit, date and run time are in the `meta` block of the
-results file; the guardrail limits are constants in [`ostracon/budget.py`](ostracon/budget.py) and
-[`ostracon/executor/sandbox.py`](ostracon/executor/sandbox.py).
+results file; the guardrail limits are constants in
+[`ostracon/guardrails/budget.py`](ostracon/guardrails/budget.py) and
+[`ostracon/guardrails/containment.py`](ostracon/guardrails/containment.py).
 
 ## Outlook
 

@@ -2,7 +2,8 @@
 
 Modules:
 
-    paths        which paths a model may write (reserved pytest files, escaping paths)
+    paths        which paths a model may write: only Python files under tool/, never
+                 tests/, reserved pytest files or escaping paths, in any host spelling
     containment  how model-written code runs: Docker limits, the pytest command, the
                  runner environment, and when a run counts as contained
     sandbox      runs the frozen suite in Docker under the containment policy
