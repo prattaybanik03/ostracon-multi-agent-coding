@@ -16,7 +16,6 @@ model server.
 """
 from __future__ import annotations
 
-import hmac
 import html
 import json
 import os
@@ -31,6 +30,12 @@ sys.path.insert(0, str(ROOT))
 
 from ostracon.graph import RUNGS  # noqa: E402
 from ostracon.guardrails.budget import Budget  # noqa: E402
+from ostracon.guardrails.exposure import (  # noqa: E402
+    DOCKER_STOPPED,
+    ConsolePolicy,
+    is_exposed,
+    password_matches,
+)
 from ostracon.guardrails.sandbox import docker_available  # noqa: E402
 from ostracon.nodes import FakeWorld  # noqa: E402
 from ui.capabilities import ollama_up  # noqa: E402
@@ -66,21 +71,14 @@ ss.setdefault("turns", [])          # the conversation shown in the main column
 ss.setdefault("awaiting", None)     # an Ostracon request waiting for clarification answers
 
 # If others can reach the console, set OSTRACON_UI_PASSWORD: anyone can use mock mode, but runs that use
-# a real model (and so execute generated code) need the password.
+# a real model (and so execute generated code) need the password. The rules for what a shared or
+# published console offers are in ostracon/guardrails/exposure.py.
 PASSWORD = os.getenv("OSTRACON_UI_PASSWORD", "")
-# A password means other people can reach this console, and they must not be able to reach this
-# computer through it. Ostracon's code runs in a Docker container; a visitor cannot switch that
-# off, and with no Docker its real-model runs are off.
-# Published beyond this computer without a password, nobody may start a real-model run.
-EXPOSED = os.getenv("OSTRACON_BIND", "127.0.0.1") not in ("127.0.0.1", "localhost", "::1")
-SHARED = bool(PASSWORD) or EXPOSED
+EXPOSED = is_exposed(os.getenv("OSTRACON_BIND", "127.0.0.1"))
 
 
 def check_password() -> None:
-    entered = ss.get("pw") or ""
-    # constant-time, on bytes: compare_digest rejects non-ASCII str
-    ss.unlocked = bool(PASSWORD) and hmac.compare_digest(entered.encode("utf-8"),
-                                                         PASSWORD.encode("utf-8"))
+    ss.unlocked = password_matches(ss.get("pw") or "", PASSWORD)
     ss.pw_wrong = bool(ss.get("pw")) and not ss.unlocked
 
 
@@ -144,15 +142,13 @@ with st.sidebar:
 # ------------------------------------------------------------------------------- top bar
 _, bar_right = st.columns([4, 1], vertical_alignment="center")
 with bar_right, st.popover("⚙ Settings", width="stretch"):
-    model_server = ollama_up()
-    if not model_server:
-        st.info("No model server is reachable here, so the console offers mock mode and the "
-                "recorded real runs (sidebar). Run it locally with Ollama to use real models.")
-    unlocked = model_server and (ss.get("unlocked", False) if PASSWORD else not EXPOSED)
-    if model_server and EXPOSED and not PASSWORD:
-        st.warning("This console is published beyond this computer with no password, so real-model "
-                   "runs are off. Set OSTRACON_UI_PASSWORD to turn them on.")
-    elif model_server and not unlocked:
+    policy = ConsolePolicy(password_set=bool(PASSWORD), exposed=EXPOSED, has_docker=HAS_DOCKER,
+                           model_server=ollama_up(), unlocked=bool(ss.get("unlocked", False)))
+    if policy.model_server_note:
+        st.info(policy.model_server_note)
+    if policy.exposure_warning:
+        st.warning(policy.exposure_warning)
+    elif policy.ask_password:
         st.text_input("Password for real-model runs", type="password", key="pw",
                       on_change=check_password,
                       help="mock mode is open to everyone; a real model needs this")
@@ -162,23 +158,18 @@ with bar_right, st.popover("⚙ Settings", width="stretch"):
     st.markdown("**Ostracon (multi-agent)**")
     rung = st.selectbox("Rung", list(RUNGS), index=list(RUNGS).index("b3"), key="rung",
                         format_func=lambda r: f"{r} — {RUNGS[r]}")
-    sandbox_ok = HAS_DOCKER or not SHARED
-    if unlocked and not sandbox_ok:
-        st.warning("Docker is not running here, so real-model runs of Ostracon are off on a "
-                   "shared console: the code a model writes would run on this computer.")
+    if policy.docker_warning:
+        st.warning(policy.docker_warning)
     ost_real = st.toggle("Use the real model (Ollama)", value=False, key="ost_real",
-                         disabled=not unlocked or not sandbox_ok,
+                         disabled=not policy.real_runs_allowed,
                          help="off: mock mode, scripted replies with injected bugs; no model is called"
-                         ) and unlocked and sandbox_ok
+                         ) and policy.real_runs_allowed
     max_repair = st.slider("Repair budget (inner cycle)", 0, 8, 4, key="max_repair")
     max_replan = st.slider("Replan budget (outer cycle)", 0, 4, 2, key="max_replan")
     ost_model = st.selectbox("Model", MODELS, key="ost_model", disabled=not ost_real or len(MODELS) < 2)
     docker = st.toggle("Run tests in Docker", value=HAS_DOCKER, key="docker",
-                       disabled=not HAS_DOCKER or SHARED,
-                       help=("always on while the console is shared" if SHARED else
-                             "off: generated code runs on this machine, uncontained") if HAS_DOCKER else
-                       "no Docker engine here: tests run on this machine (local sandbox)")
-    if SHARED and HAS_DOCKER:
+                       disabled=not policy.docker_switchable, help=policy.docker_help)
+    if policy.docker_locked_on:
         docker = True
     with st.expander("Simulation (mock mode only)"):
         defects = st.slider("Initial defects", 0, 8, 2, key="defects")
@@ -422,10 +413,10 @@ if prompt:
     results: list[RunSummary] = []
     with st.chat_message("assistant", avatar=AVATAR["ostracon"]):
         s = None
-        if ost_real and SHARED and not docker_available():
-            # the sandbox would fall back to running the model's code on this computer
-            st.error("Docker is not answering, so this real-model run was not started: on a "
-                     "shared console the code a model writes only runs in a container.")
+        # Docker may have stopped since the page loaded; the sandbox would then fall back to
+        # running the model's code on this computer, so check again just before the run.
+        if ost_real and policy.shared and not docker_available():
+            st.error(DOCKER_STOPPED)
         else:
             s = run_live("Ostracon", lambda on_event: run_ostracon(
                 request, rung=rung, mode="ollama" if ost_real else "mock",

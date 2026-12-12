@@ -16,6 +16,8 @@ Modules:
                  the clarification stop, and which Developer files the plan allows
     oscillation  when a repeated failure stops the repair loop, and how a repair is
                  sampled after a repeat
+    exposure     who may start a real-model run from the web console: the password
+                 check, the exposed bind, and the Docker lock on a shared console
 
 Every module except sandbox is pure. The pure modules import only the standard
 library, ostracon.state and other pure modules in this package, and do no I/O.
