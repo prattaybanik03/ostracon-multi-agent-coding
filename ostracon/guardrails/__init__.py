@@ -10,8 +10,11 @@ Modules:
     recovery     the rejected snapshot kept when a run is stopped part way
     oracle_gate  whether a candidate test suite is fit to freeze, judged from its run
                  against an empty tool
+    review_gate  the Reviewer's checks on a finished run, the kind of a failure, and
+                 whether a rejection may be replanned
 
 Every module except sandbox is pure. The pure modules import only the standard
-library and ostracon.state, and do no I/O. sandbox is the one adapter: it applies
-the containment policy through Docker and the file system.
+library, ostracon.state and other pure modules in this package, and do no I/O.
+sandbox is the one adapter: it applies the containment policy through Docker and
+the file system.
 """

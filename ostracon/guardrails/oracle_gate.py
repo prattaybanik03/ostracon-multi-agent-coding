@@ -9,7 +9,9 @@ sandbox) stays in nodes.testauthor, which calls these functions with the results
     ungrounded_tests        tests that expect an exit code or text the request never states
     stdout_only_error_tests error-case tests that expect text on stdout, never on stderr
     constant_stdout_probe   a constant-output tool the suite must not pass
-    stated_exit_codes       the exit codes the request states (the Reviewer uses it too)
+
+The exit codes a request states, and the pattern for a non-zero exit assertion, come
+from review_gate, which the Reviewer uses for the same checks.
 
 All are heuristics. They miss some bad tests and can flag a good one.
 Pure functions, no I/O.
@@ -21,6 +23,7 @@ import re
 from typing import TypedDict
 
 from ..state import FailureReport
+from .review_gate import NONZERO_EXIT, stated_exit_codes
 
 # A runnable no-op tool. The suite runs against it before it is frozen, so a missing
 # module cannot make an error test pass.
@@ -32,20 +35,6 @@ class _AssertGroup(TypedDict):
     error: bool
     stderr: bool
     stdout: list[ast.expr]
-
-
-_EXIT_N = re.compile(r"\bexit(?:s|ing)?\s+(?:with\s+)?(?:status\s+|code\s+)?([0-9]+)\b", re.I)
-
-
-def stated_exit_codes(request: str | None) -> set[int]:
-    """Exit codes the request states: numbers shortly after "status" or "exit code", and the
-    number in a bare "exit N" ("...produce no stdout and exit 2"), which the final cohort's
-    prompts use and the first pattern misses."""
-    codes: set[int] = set()
-    for m in re.finditer(r"status|exit code|exits with", request or "", re.I):
-        codes |= {int(n) for n in re.findall(r"[0-9]+", (request or "")[m.end():m.end() + 250])}
-    codes |= {int(n) for n in _EXIT_N.findall(request or "")}
-    return codes
 
 
 def ungrounded_tests(source: str, request: str | None) -> dict[str, str]:
@@ -94,7 +83,6 @@ def ungrounded_tests(source: str, request: str | None) -> dict[str, str]:
     return out
 
 
-_NONZERO_EXIT = re.compile(r"returncode\s*(?:!=\s*0|==\s*[1-9]\d*|>\s*0)")
 # Checking that stdout is EMPTY is correct for an error case ("prints nothing to standard
 # output and exits with status 2" is a common stated behaviour). Only a test that expects
 # something ON stdout for an error is wrong, because a correct tool reports errors on stderr.
@@ -139,7 +127,7 @@ def stdout_only_error_tests(source: str, request: str | None = None) -> list[str
                 group = groups.setdefault((variable, versions.get(variable, 0)),
                                           {"error": False, "stderr": False, "stdout": []})
                 prefix = rf"\b{re.escape(variable)}\."
-                if re.search(prefix + _NONZERO_EXIT.pattern, text):
+                if re.search(prefix + NONZERO_EXIT.pattern, text):
                     group["error"] = True
                 if re.search(prefix + "stderr", text):
                     group["stderr"] = True

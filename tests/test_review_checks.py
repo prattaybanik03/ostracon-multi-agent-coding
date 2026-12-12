@@ -1,9 +1,9 @@
 """Reviewer checks (d) spec coverage and (e) no hardcoded fixtures."""
 from ostracon.guardrails.budget import Budget
-from ostracon.guardrails.oracle_gate import stated_exit_codes, ungrounded_tests
+from ostracon.guardrails.oracle_gate import ungrounded_tests
+from ostracon.guardrails.review_gate import hardcoded_fixtures, stated_exit_codes, untested_examples
 from ostracon.llm import MockLLM
 from ostracon.nodes import Context, reviewer
-from ostracon.review_checks import hardcoded_fixtures, untested_examples
 from ostracon.state import suite_hash
 from ostracon.telemetry import Trace
 

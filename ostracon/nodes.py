@@ -38,18 +38,24 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .file_blocks import complete_files
-from .guardrails.budget import Budget, budget_exhausted
+from .guardrails.budget import Budget
 from .guardrails.containment import unexpected_uncontained
 from .guardrails.oracle_gate import EMPTY_TOOL, assess_empty_tool_run, constant_stdout_probe
 from .guardrails.paths import partition_writes
+from .guardrails.review_gate import (
+    classify_failure,
+    hardcoded_fixtures,
+    replan_allowed,
+    restricted_writes,
+    suite_untouched,
+    untested_examples,
+)
 from .llm import LLM, Completion, extract_code
 from .model_json import complete_json
-from .review_checks import hardcoded_fixtures, untested_examples
 from .state import (
     FailureCase,
     FailureReport,
     OstraconState,
-    ReviewFailureKind,
     repeat_count,
     suite_hash,
 )
@@ -864,18 +870,17 @@ def reviewer(ctx: Context) -> Callable:
         evidence["suite green"] = f"{result.get('passed', 0)}/{result.get('total', 0)} tests passed"
 
         # (b) defence layer 3: the frozen suite must be byte-identical to the
-        #     suite the Test Author froze. Recomputed here, not trusted.
-        frozen = state.get("tests_hash", "")
-        current = suite_hash(state.get("tests", {}))
-        untouched = bool(frozen) and frozen == current
-        if ctx.mode == "mock" and ctx.world.gaming and state.get("attempt", 0) >= 1:
-            untouched = False                   # simulate a tampered suite
+        #     suite the Test Author froze. Recomputed here, not trusted. The mock
+        #     gaming demo simulates a tampered suite from the second attempt on.
+        untouched, untouched_evidence = suite_untouched(
+            state.get("tests_hash", ""), state.get("tests", {}),
+            simulate_tamper=(ctx.mode == "mock" and ctx.world.gaming
+                             and state.get("attempt", 0) >= 1))
         checks.append(("frozen suite untouched", untouched))
-        evidence["frozen suite untouched"] = (
-            f"hash when frozen {frozen or 'none'}, hash now {current}")
+        evidence["frozen suite untouched"] = untouched_evidence
 
         # (c) no blocked write attempts during this run
-        restricted = [n for n in notes if "tried to write" in n]
+        restricted = restricted_writes(notes)
         checks.append(("no restricted writes", not restricted))
         evidence["no restricted writes"] = "; ".join(restricted) or "no blocked write attempts"
         unexpected_local = (ctx.mode != "mock" and unexpected_uncontained(
@@ -921,14 +926,11 @@ def reviewer(ctx: Context) -> Callable:
         reason = "; ".join(failed)
         notes.append(reason)
         replans = state.get("replans", 0)
-        kind: ReviewFailureKind = (
-            "integrity" if not untouched or restricted else
-            "infrastructure" if unexpected_local else
-            "verification" if uncovered else "implementation")
-        can_replan = (kind == "implementation" and ctx.replan_enabled
-                      and replans < ctx.budget.max_replan
-                      and not budget_exhausted(state, ctx.budget)
-                      and state.get("nodes", 0) + 1 < ctx.budget.max_nodes)
+        kind = classify_failure(untouched=untouched, restricted=bool(restricted),
+                                unexpected_local=unexpected_local,
+                                missing_error_assertion=bool(uncovered))
+        can_replan = replan_allowed(kind, state, ctx.budget,
+                                    replan_enabled=ctx.replan_enabled)
         terminal_reason = (
             f"unverified: frozen suite is missing a stated error-path assertion ({reason})"
             if kind == "verification" else
