@@ -1,0 +1,49 @@
+```python
+import subprocess
+import sys
+from pathlib import Path
+
+def run(*args, stdin=None, cwd=None, env=None):
+    """Run the tool as `python -m tool ARGS`; stdout and stderr come back as text."""
+    env = dict(os.environ if env is None else env)
+    env["PYTHONPATH"] = _ROOT + os.pathsep + env.get("PYTHONPATH", "")
+    return subprocess.run([sys.executable, "-m", "tool", *args], capture_output=True,
+                          text=True, input=stdin, timeout=20, cwd=cwd, env=env)
+
+_ROOT = os.getcwd()
+
+def test_toupper_reads_from_stdin(tmp_path):
+    input_data = b'Hello, World\n'
+    result = run(stdin=input_data)
+    assert result.returncode == 0
+    assert result.stdout == 'HELLO, WORLD\n'
+
+def test_toupper_writes_to_stdout(tmp_path):
+    input_data = b'Hello, World\n'
+    result = run(stdin=input_data)
+    assert result.returncode == 0
+    assert result.stdout == 'HELLO, WORLD\n'
+
+def test_toupper_converts_to_uppercase(tmp_path):
+    input_data = b'Hello, World\n'
+    result = run(stdin=input_data)
+    assert result.returncode == 0
+    assert result.stdout == 'HELLO, WORLD\n'
+
+def test_toupper_exits_with_status_0(tmp_path):
+    input_data = b'Hello, World\n'
+    result = run(stdin=input_data)
+    assert result.returncode == 0
+
+def test_toupper_empty_input(tmp_path):
+    input_data = b''
+    result = run(stdin=input_data)
+    assert result.returncode == 0
+    assert result.stdout == ''
+
+def test_toupper_non_zero_exit_code(tmp_path):
+    input_data = b'Hello, World\n'
+    result = run('--invalid-arg', stdin=input_data)
+    assert result.returncode == 1
+    assert 'error' in result.stderr
+```

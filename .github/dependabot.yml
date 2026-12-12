@@ -1,0 +1,10 @@
+# Weekly pull requests for the part that goes stale: the actions CI uses.
+# Python packages are pinned in requirements.lock and bumped on purpose (regenerate it with the
+# command at the top of that file, then run the tests), because the evaluation is tied to those
+# versions.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  # /docker is deliberately absent: the sandbox image is the evaluation's instrument and is pinned.

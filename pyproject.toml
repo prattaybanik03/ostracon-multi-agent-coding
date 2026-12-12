@@ -1,0 +1,61 @@
+[project]
+name = "ostracon"
+version = "1.0.0"
+description = "A multi-agent system that tries to turn a natural-language request into a tested Python CLI tool"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    { name = "Prattay Banik" },
+    { name = "Alexander Forster" },
+    { name = "Liam Healey" },
+]
+dependencies = [
+    "langgraph>=1.2,<2",
+]
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.36"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.5", "mypy>=1.10"]
+
+[project.scripts]
+ostracon = "ostracon.run:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ostracon*", "eval*"]
+
+[tool.ruff]
+line-length = 100
+# the final run's analysis script is kept as it was run (only its docstring was edited)
+extend-exclude = ["eval/results"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+# Typing debt, listed so it cannot grow unnoticed: these six modules do not yet pass strict
+# type-checking. They are runtime code the evaluation
+# depends on, so they are fixed in their own reviewed change, not here. Every other module is
+# checked strictly.
+[[tool.mypy.overrides]]
+module = ["ostracon.nodes", "ostracon.llm", "ostracon.graph", "ostracon.run",
+          "ostracon.file_blocks", "ostracon.executor.parser"]
+ignore_errors = true
+
+[tool.coverage.run]
+source = ["ostracon"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

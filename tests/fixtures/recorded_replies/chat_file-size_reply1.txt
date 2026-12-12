@@ -1,0 +1,67 @@
+Let's start by creating the basic structure of the tool. We'll create a simple Python script that reads a file and prints its size in bytes.
+
+### tool/__main__.py
+```python
+import sys
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python -m tool FILE", file=sys.stderr)
+        sys.exit(1)
+    
+    file_path = sys.argv[1]
+    try:
+        with open(file_path, 'rb') as file:
+            file_size = len(file.read())
+            print(file_size)
+    except FileNotFoundError:
+        print(f"File not found: {file_path}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"An error occurred: {e}", file=sys.stderr)
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()
+```
+
+This script checks if the correct number of arguments is provided, reads the file, and prints its size in bytes. If the file is not found or an error occurs, it prints an appropriate error message and exits with a non-zero status.
+
+### tests/test_tool.py
+```python
+import subprocess
+import os
+
+def test_file_size():
+    with open("test_file.txt", "w") as f:
+        f.write("hello")
+    
+    result = subprocess.run(["python", "-m", "tool", "test_file.txt"], capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout.strip() == "5"
+    
+    os.remove("test_file.txt")
+
+def test_nonexistent_file():
+    result = subprocess.run(["python", "-m", "tool", "nonexistent_file.txt"], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "File not found" in result.stderr
+
+def test_invalid_usage():
+    result = subprocess.run(["python", "-m", "tool"], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "Usage: python -m tool FILE" in result.stderr
+```
+
+This test suite includes three tests:
+1. `test_file_size`: Creates a file with the content "hello" and checks if the tool correctly prints its size.
+2. `test_nonexistent_file`: Checks if the tool handles a non-existent file correctly.
+3. `test_invalid_usage`: Checks if the tool handles invalid usage correctly (missing file argument).
+
+### Running the Tests
+To run the tests, you can use the following command:
+```sh
+pytest tests/
+```
+
+This will execute the tests and provide you with the results. Based on the failures, you can make necessary adjustments to the tool and tests.

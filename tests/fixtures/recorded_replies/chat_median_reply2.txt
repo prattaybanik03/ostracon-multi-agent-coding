@@ -1,0 +1,82 @@
+Let's start by creating a basic structure for the tool. We'll create a file `tool/__main__.py` and a file `tests/test_tool.py` to write our tests.
+
+### Initial `tool/__main__.py`
+
+```python
+import sys
+
+def read_numbers():
+    numbers = []
+    for line in sys.stdin:
+        line = line.strip()
+        if line:
+            try:
+                number = float(line)
+                numbers.append(number)
+            except ValueError:
+                sys.exit(4)
+    return numbers
+
+def calculate_median(numbers):
+    if not numbers:
+        sys.exit(3)
+    numbers.sort()
+    n = len(numbers)
+    mid = n // 2
+    if n % 2 == 0:
+        median = (numbers[mid - 1] + numbers[mid]) / 2
+    else:
+        median = numbers[mid]
+    return median
+
+def main():
+    numbers = read_numbers()
+    median = calculate_median(numbers)
+    print(f"{median:.0f}" if median.is_integer() else f"{median}")
+
+if __name__ == "__main__":
+    main()
+```
+
+### Initial `tests/test_tool.py`
+
+```python
+import subprocess
+
+def test_empty_input():
+    result = subprocess.run(['python', '-m', 'tool'], input=b'', capture_output=True, text=True)
+    assert result.returncode == 3
+    assert result.stdout == ''
+
+def test_single_number():
+    result = subprocess.run(['python', '-m', 'tool'], input=b'1\n', capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout == '1\n'
+
+def test_multiple_numbers():
+    result = subprocess.run(['python', '-m', 'tool'], input=b'3\n1\n2\n', capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout == '2\n'
+
+def test_even_numbers():
+    result = subprocess.run(['python', '-m', 'tool'], input=b'4\n1\n3\n2\n', capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout == '2.5\n'
+
+def test_non_number_input():
+    result = subprocess.run(['python', '-m', 'tool'], input=b'1\na\n2\n', capture_output=True, text=True)
+    assert result.returncode == 4
+    assert result.stdout == ''
+```
+
+### Running the Tests
+
+Let's run the tests to see what failures we get.
+
+```sh
+pytest tests/
+```
+
+### Failure Output
+
+The failure output will show us what tests are failing and why. Based on the failure output, we can make adjustments to the code.

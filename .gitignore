@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+results/
+!/eval/results/
+/eval/results/*.jsonl
+/eval/results/*.lock
+*.egg-info/
+.DS_Store
+
+# logs
+logs/
+
+# coverage and tool caches
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+
+# local scratch
+out/
+
+# local notes and editor files
+.atlas/
+.claude/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.vscode/
+.idea/

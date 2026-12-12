@@ -1,0 +1,44 @@
+Let's start by creating a basic structure for the tool. We'll create a `tool/__main__.py` file that will handle the command-line arguments and perform the required operations.
+
+Here's the initial implementation:
+
+```python
+import sys
+import os
+import hashlib
+
+def get_sha256(file_path):
+    """Calculate the SHA-256 hash of a file."""
+    sha256 = hashlib.sha256()
+    with open(file_path, 'rb') as f:
+        for chunk in iter(lambda: f.read(4096), b""):
+            sha256.update(chunk)
+    return sha256.hexdigest()
+
+def process_directory(directory):
+    """Process a directory and print the SHA-256 hash of each file."""
+    for root, _, files in os.walk(directory):
+        for file in files:
+            file_path = os.path.join(root, file)
+            relative_path = os.path.relpath(file_path, directory)
+            print(f"{get_sha256(file_path)} {relative_path}")
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python -m tool DIR", file=sys.stderr)
+        sys.exit(2)
+    
+    directory = sys.argv[1]
+    if not os.path.isdir(directory):
+        print(f"Directory {directory} does not exist.", file=sys.stderr)
+        sys.exit(2)
+    
+    process_directory(directory)
+
+if __name__ == "__main__":
+    main()
+```
+
+This script defines a `get_sha256` function to calculate the SHA-256 hash of a file, a `process_directory` function to process a directory and print the SHA-256 hash of each file, and a `main` function to handle the command-line arguments and call the appropriate functions.
+
+Let's run the tests to see if this works as expected.

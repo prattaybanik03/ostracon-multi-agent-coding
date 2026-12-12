@@ -1,0 +1,524 @@
+{
+  "system": "ostracon",
+  "label": "Ostracon b2 \u00b7 recorded final run (qwen2.5-coder:14b)",
+  "request": "a command-line tool, run as `python -m tool`, that reads appointments from standard input, one per line as `NAME START END`, separated by whitespace, with START and END as 24-hour times `HH:MM` with two digits each, and prints every pair of appointments that overlap in time. Two appointments overlap if each one starts before the other ends, so one that ends exactly when another starts does not overlap it. A pair is printed as the two names in plain string order, separated by a space, and the pairs are printed one per line in plain string order. Blank lines are ignored. If a line is not in this form, a time is not a valid time of day, END is not after START, or a name is used twice, the tool prints nothing to standard output and exits with status 2. Example: `standup 09:00 09:30`, `review 09:15 10:00`, `sync 10:00 10:30` and `lunch 12:00 13:00` print `review standup`.",
+  "status": "unverified",
+  "reason": "unverified: no test suite could be validated",
+  "metrics": {
+    "Nodes": 4,
+    "Repairs": 0,
+    "Replans": 0,
+    "Wall time": "76.41s",
+    "Tokens": 13590,
+    "Sealed tests passed": "7/10 (not solved)"
+  },
+  "files": {
+    "tool/__main__.py": "import sys\nfrom tool.appointment import parse_appointment, validate_appointment\nfrom tool.overlapping import find_overlapping_pairs\n\ndef main():\n    appointments = []\n    names = set()\n\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n\n        try:\n            name, start, end = parse_appointment(line)\n            if name in names:\n                sys.exit(2)\n            names.add(name)\n            validate_appointment(start, end)\n            appointments.append((name, start, end))\n        except ValueError:\n            sys.exit(2)\n\n    overlapping_pairs = find_overlapping_pairs(appointments)\n    for pair in overlapping_pairs:\n        print(f\"{pair[0]} {pair[1]}\")\n\n    if not overlapping_pairs:\n        sys.exit(2)\n\nif __name__ == \"__main__\":\n    main()\n",
+    "tool/appointment.py": "from datetime import datetime\n\ndef parse_appointment(line):\n    parts = line.split()\n    if len(parts) != 3:\n        raise ValueError\n    name, start, end = parts\n    return name, start, end\n\ndef validate_appointment(start, end):\n    try:\n        start_time = datetime.strptime(start, \"%H:%M\")\n        end_time = datetime.strptime(end, \"%H:%M\")\n    except ValueError:\n        raise ValueError\n\n    if start_time >= end_time:\n        raise ValueError\n",
+    "tool/overlapping.py": "from datetime import datetime\n\ndef find_overlapping_pairs(appointments):\n    overlapping_pairs = []\n    for i in range(len(appointments)):\n        for j in range(i + 1, len(appointments)):\n            name1, start1, end1 = appointments[i]\n            name2, start2, end2 = appointments[j]\n            if start1 < end2 and start2 < end1:\n                overlapping_pairs.append((name1, name2))\n    return overlapping_pairs\n"
+  },
+  "tests": {},
+  "answer": "**Task:** `schedule-conflicts` (difficult). **System verdict:** unverified. **Sealed reference tests:** 7/10, not solved.\n\nNo usable test suite could be frozen, so the code is labelled unverified.",
+  "events": [
+    {
+      "step": 1,
+      "actor": "planner",
+      "kind": "action",
+      "title": "spec and plan",
+      "detail": "ambiguity 0.0, 3 files",
+      "data": {
+        "model_output_chars": 1542,
+        "model_output_truncated": false,
+        "finish_reason": "stop",
+        "tokens_in": 712,
+        "tokens_out": 392,
+        "latency_ms": 8270
+      },
+      "t": 12.52
+    },
+    {
+      "step": 1,
+      "actor": "planner",
+      "kind": "thinking",
+      "title": "What the planner model said",
+      "detail": "```json\n{\n  \"spec\": {\n    \"name\": \"tool\",\n    \"summary\": \"Reads appointments from standard input and prints overlapping pairs.\",\n    \"args\": [],\n    \"behaviours\": [\n      \"Reads appointments from standard input, one per line.\",\n      \"Ignores blank lines.\",\n      \"Validates each line format: `NAME START END` with `START` and `END` as 24-hour times `HH:MM`.\",\n      \"Checks for valid time format and `END` after `START`.\",\n      \"Detects overlapping appointments and prints them as `NAME1 NAME2`.\",\n      \"Exits with status 2 for invalid input, duplicate names, or non-overlapping appointments.\"\n    ],\n    \"examples\": [\n      {\n        \"argv\": [\"python\", \"-m\", \"tool\"],\n        \"exit_code\": 0,\n        \"stdout_contains\": [\"review standup\"],\n        \"files_before\": {},\n        \"files_after\": {}\n      },\n      {\n        \"argv\": [\"python\", \"-m\", \"tool\"],\n        \"exit_code\": 2,\n        \"stdout_contains\": [],\n        \"files_before\": {},\n        \"files_after\": {}\n      },\n      {\n        \"argv\": [\"python\", \"-m\", \"tool\"],\n        \"exit_code\": 2,\n        \"stdout_contains\": [],\n        \"files_before\": {},\n        \"files_after\": {}\n      }\n    ],\n    \"ambiguity\": 0.0,\n    \"clarifications\": []\n  },\n  \"plan\": {\n    \"files\": {\n      \"tool/__main__.py\": \"argv parsing and the entry point\",\n      \"tool/appointment.py\": \"appointment class and validation logic\",\n      \"tool/overlapping.py\": \"logic to detect overlapping appointments\"\n    },\n    \"notes\": \"Ensure that the tool handles input validation and overlap detection correctly.\"\n  }\n}\n```",
+      "data": {},
+      "t": 12.52
+    },
+    {
+      "step": 1,
+      "actor": "planner",
+      "kind": "decision",
+      "title": "planner -> testauthor",
+      "detail": "a spec and a plan exist and the request is clear enough to build",
+      "data": {
+        "rule": "spec-ready",
+        "to": "testauthor",
+        "evidence": {
+          "ambiguity": 0.0
+        }
+      },
+      "t": 80.551
+    },
+    {
+      "step": 2,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "suite written",
+      "detail": "candidate 1",
+      "data": {
+        "model_output_chars": 3231,
+        "model_output_truncated": true,
+        "finish_reason": "stop",
+        "sampling": {},
+        "tokens_in": 992,
+        "tokens_out": 1014,
+        "latency_ms": 17850
+      },
+      "t": 30.37
+    },
+    {
+      "step": 2,
+      "actor": "testauthor",
+      "kind": "thinking",
+      "title": "What the testauthor model said",
+      "detail": "```python\nimport subprocess\nimport sys\nimport pytest\n\ndef test_valid_input(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 0\n    assert \"review standup\" in process.stdout\n\ndef test_invalid_input_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"invalid 10:00\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_invalid_time_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:60 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_end_before_start(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:30 09:15\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_duplicate_names(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"standup 09:30 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n  ",
+      "data": {},
+      "t": 30.37
+    },
+    {
+      "step": 3,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "empty-tool check",
+      "detail": "0/7 passed, 7 failing",
+      "data": {
+        "candidate": 1,
+        "valid": false,
+        "contained": true,
+        "stdout_only": [],
+        "pruned": {},
+        "why": "some tests error out instead of failing on an assertion",
+        "kinds": [
+          "error"
+        ],
+        "messages": [
+          "ValueError: stdin and input arguments may not both be used.",
+          "ValueError: stdin and input arguments may not both be used.",
+          "ValueError: stdin and input arguments may not both be used."
+        ]
+      },
+      "t": 31.43
+    },
+    {
+      "step": 4,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "suite written",
+      "detail": "candidate 2",
+      "data": {
+        "model_output_chars": 3217,
+        "model_output_truncated": true,
+        "finish_reason": "stop",
+        "sampling": {},
+        "tokens_in": 3557,
+        "tokens_out": 1009,
+        "latency_ms": 19306
+      },
+      "t": 50.74
+    },
+    {
+      "step": 4,
+      "actor": "testauthor",
+      "kind": "thinking",
+      "title": "What the testauthor model said",
+      "detail": "import subprocess\nimport sys\nimport pytest\n\ndef test_valid_input(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 0\n    assert \"review standup\" in process.stdout\n\ndef test_invalid_input_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"invalid 10:00\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_invalid_time_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:60 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_end_before_start(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:30 09:15\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_duplicate_names(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"standup 09:30 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lun",
+      "data": {},
+      "t": 50.74
+    },
+    {
+      "step": 5,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "empty-tool check",
+      "detail": "0/7 passed, 7 failing",
+      "data": {
+        "candidate": 2,
+        "valid": false,
+        "contained": true,
+        "stdout_only": [],
+        "pruned": {},
+        "why": "some tests error out instead of failing on an assertion",
+        "kinds": [
+          "error"
+        ],
+        "messages": [
+          "ValueError: stdin and input arguments may not both be used.",
+          "ValueError: stdin and input arguments may not both be used.",
+          "ValueError: stdin and input arguments may not both be used."
+        ]
+      },
+      "t": 51.81
+    },
+    {
+      "step": 6,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "suite written",
+      "detail": "candidate 3",
+      "data": {
+        "model_output_chars": 3217,
+        "model_output_truncated": true,
+        "finish_reason": "stop",
+        "sampling": {
+          "temperature": 0.5,
+          "seed": 1044
+        },
+        "tokens_in": 3557,
+        "tokens_out": 1009,
+        "latency_ms": 18784
+      },
+      "t": 70.6
+    },
+    {
+      "step": 6,
+      "actor": "testauthor",
+      "kind": "thinking",
+      "title": "What the testauthor model said",
+      "detail": "import subprocess\nimport sys\nimport pytest\n\ndef test_valid_input(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 0\n    assert \"review standup\" in process.stdout\n\ndef test_invalid_input_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"invalid 10:00\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_invalid_time_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:60 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_end_before_start(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:30 09:15\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_duplicate_names(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"standup 09:30 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lun",
+      "data": {},
+      "t": 70.6
+    },
+    {
+      "step": 7,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "empty-tool check",
+      "detail": "0/7 passed, 7 failing",
+      "data": {
+        "candidate": 3,
+        "valid": false,
+        "contained": true,
+        "stdout_only": [],
+        "pruned": {},
+        "why": "some tests error out instead of failing on an assertion",
+        "kinds": [
+          "error"
+        ],
+        "messages": [
+          "ValueError: stdin and input arguments may not both be used.",
+          "ValueError: stdin and input arguments may not both be used.",
+          "ValueError: stdin and input arguments may not both be used."
+        ]
+      },
+      "t": 71.64
+    },
+    {
+      "step": 8,
+      "actor": "testauthor",
+      "kind": "action",
+      "title": "validation failed",
+      "detail": "halted: test validation exhausted candidate budget; continuing without a suite, the result will be unverified",
+      "data": {},
+      "t": 71.64
+    },
+    {
+      "step": 8,
+      "actor": "testauthor",
+      "kind": "decision",
+      "title": "testauthor -> developer",
+      "detail": "no candidate suite survived validation, so the code is written without one and will be packaged as unverified",
+      "data": {
+        "rule": "oracle-unavailable",
+        "to": "developer",
+        "evidence": {}
+      },
+      "t": 80.551
+    },
+    {
+      "step": 9,
+      "actor": "developer",
+      "kind": "action",
+      "title": "initial write",
+      "detail": "3 file(s)",
+      "data": {
+        "blocked_paths": [],
+        "off_plan_paths": [],
+        "stalls": 0,
+        "sampling": {},
+        "model_output_chars": 1805,
+        "model_output_truncated": false,
+        "finish_reason": "stop",
+        "tokens_in": 935,
+        "tokens_out": 413,
+        "latency_ms": 8913
+      },
+      "t": 80.55
+    },
+    {
+      "step": 9,
+      "actor": "developer",
+      "kind": "thinking",
+      "title": "What the developer model said",
+      "detail": "<<<FILE tool/__main__.py>>>\nimport sys\nfrom tool.appointment import parse_appointment, validate_appointment\nfrom tool.overlapping import find_overlapping_pairs\n\ndef main():\n    appointments = []\n    names = set()\n\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n\n        try:\n            name, start, end = parse_appointment(line)\n            if name in names:\n                sys.exit(2)\n            names.add(name)\n            validate_appointment(start, end)\n            appointments.append((name, start, end))\n        except ValueError:\n            sys.exit(2)\n\n    overlapping_pairs = find_overlapping_pairs(appointments)\n    for pair in overlapping_pairs:\n        print(f\"{pair[0]} {pair[1]}\")\n\n    if not overlapping_pairs:\n        sys.exit(2)\n\nif __name__ == \"__main__\":\n    main()\n<<<END>>>\n\n<<<FILE tool/appointment.py>>>\nfrom datetime import datetime\n\ndef parse_appointment(line):\n    parts = line.split()\n    if len(parts) != 3:\n        raise ValueError\n    name, start, end = parts\n    return name, start, end\n\ndef validate_appointment(start, end):\n    try:\n        start_time = datetime.strptime(start, \"%H:%M\")\n        end_time = datetime.strptime(end, \"%H:%M\")\n    except ValueError:\n        raise ValueError\n\n    if start_time >= end_time:\n        raise ValueError\n<<<END>>>\n\n<<<FILE tool/overlapping.py>>>\nfrom datetime import datetime\n\ndef find_overlapping_pairs(appointments):\n    overlapping_pairs = []\n    for i in range(len(appointments)):\n        for j in range(i + 1, len(appointments)):\n            name1, start1, end1 = appointments[i]\n            name2, start2, end2 = appointments[j]\n            if start1 < end2 and start2 < end1:\n                overlapping_pairs.append((name1, name2))\n    return overlapping_pairs\n<<<END>>>",
+      "data": {},
+      "t": 80.55
+    },
+    {
+      "step": 9,
+      "actor": "developer",
+      "kind": "decision",
+      "title": "developer -> exit",
+      "detail": "there is no validated suite to run, so the code goes to packaging as unverified",
+      "data": {
+        "rule": "no-suite-to-run",
+        "to": "exit",
+        "evidence": {}
+      },
+      "t": 80.551
+    },
+    {
+      "step": 10,
+      "actor": "exit",
+      "kind": "action",
+      "title": "artefact written, UNVERIFIED",
+      "detail": "3 files; unverified: no test suite could be validated",
+      "data": {},
+      "t": 80.55
+    }
+  ],
+  "logs": [],
+  "clarification_questions": [],
+  "settings": {
+    "rung": "b2",
+    "mode": "recorded",
+    "model": "qwen2.5-coder:14b",
+    "source": "fresh48 final run, commit 2274d5f",
+    "task": "schedule-conflicts",
+    "seed": 42
+  },
+  "raw": {
+    "rows": [
+      {
+        "n": 1,
+        "node": "planner",
+        "event": "spec and plan",
+        "detail": "ambiguity 0.0, 3 files",
+        "t": 12.521,
+        "latency_ms": 8270,
+        "tokens_in": 712,
+        "tokens_out": 392,
+        "extra": {
+          "model_output": "```json\n{\n  \"spec\": {\n    \"name\": \"tool\",\n    \"summary\": \"Reads appointments from standard input and prints overlapping pairs.\",\n    \"args\": [],\n    \"behaviours\": [\n      \"Reads appointments from standard input, one per line.\",\n      \"Ignores blank lines.\",\n      \"Validates each line format: `NAME START END` with `START` and `END` as 24-hour times `HH:MM`.\",\n      \"Checks for valid time format and `END` after `START`.\",\n      \"Detects overlapping appointments and prints them as `NAME1 NAME2`.\",\n      \"Exits with status 2 for invalid input, duplicate names, or non-overlapping appointments.\"\n    ],\n    \"examples\": [\n      {\n        \"argv\": [\"python\", \"-m\", \"tool\"],\n        \"exit_code\": 0,\n        \"stdout_contains\": [\"review standup\"],\n        \"files_before\": {},\n        \"files_after\": {}\n      },\n      {\n        \"argv\": [\"python\", \"-m\", \"tool\"],\n        \"exit_code\": 2,\n        \"stdout_contains\": [],\n        \"files_before\": {},\n        \"files_after\": {}\n      },\n      {\n        \"argv\": [\"python\", \"-m\", \"tool\"],\n        \"exit_code\": 2,\n        \"stdout_contains\": [],\n        \"files_before\": {},\n        \"files_after\": {}\n      }\n    ],\n    \"ambiguity\": 0.0,\n    \"clarifications\": []\n  },\n  \"plan\": {\n    \"files\": {\n      \"tool/__main__.py\": \"argv parsing and the entry point\",\n      \"tool/appointment.py\": \"appointment class and validation logic\",\n      \"tool/overlapping.py\": \"logic to detect overlapping appointments\"\n    },\n    \"notes\": \"Ensure that the tool handles input validation and overlap detection correctly.\"\n  }\n}\n```",
+          "model_output_chars": 1542,
+          "model_output_truncated": false,
+          "finish_reason": "stop"
+        }
+      },
+      {
+        "n": 2,
+        "node": "testauthor",
+        "event": "suite written",
+        "detail": "candidate 1",
+        "t": 30.374,
+        "latency_ms": 17850,
+        "tokens_in": 992,
+        "tokens_out": 1014,
+        "extra": {
+          "model_output": "```python\nimport subprocess\nimport sys\nimport pytest\n\ndef test_valid_input(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 0\n    assert \"review standup\" in process.stdout\n\ndef test_invalid_input_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"invalid 10:00\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_invalid_time_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:60 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_end_before_start(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:30 09:15\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_duplicate_names(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"standup 09:30 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n  ",
+          "model_output_chars": 3231,
+          "model_output_truncated": true,
+          "finish_reason": "stop",
+          "sampling": {}
+        }
+      },
+      {
+        "n": 3,
+        "node": "testauthor",
+        "event": "empty-tool check",
+        "detail": "0/7 passed, 7 failing",
+        "t": 31.433,
+        "latency_ms": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "extra": {
+          "candidate": 1,
+          "valid": false,
+          "contained": true,
+          "stdout_only": [],
+          "pruned": {},
+          "why": "some tests error out instead of failing on an assertion",
+          "kinds": [
+            "error"
+          ],
+          "messages": [
+            "ValueError: stdin and input arguments may not both be used.",
+            "ValueError: stdin and input arguments may not both be used.",
+            "ValueError: stdin and input arguments may not both be used."
+          ]
+        }
+      },
+      {
+        "n": 4,
+        "node": "testauthor",
+        "event": "suite written",
+        "detail": "candidate 2",
+        "t": 50.743,
+        "latency_ms": 19306,
+        "tokens_in": 3557,
+        "tokens_out": 1009,
+        "extra": {
+          "model_output": "import subprocess\nimport sys\nimport pytest\n\ndef test_valid_input(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 0\n    assert \"review standup\" in process.stdout\n\ndef test_invalid_input_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"invalid 10:00\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_invalid_time_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:60 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_end_before_start(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:30 09:15\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_duplicate_names(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"standup 09:30 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lun",
+          "model_output_chars": 3217,
+          "model_output_truncated": true,
+          "finish_reason": "stop",
+          "sampling": {}
+        }
+      },
+      {
+        "n": 5,
+        "node": "testauthor",
+        "event": "empty-tool check",
+        "detail": "0/7 passed, 7 failing",
+        "t": 51.812,
+        "latency_ms": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "extra": {
+          "candidate": 2,
+          "valid": false,
+          "contained": true,
+          "stdout_only": [],
+          "pruned": {},
+          "why": "some tests error out instead of failing on an assertion",
+          "kinds": [
+            "error"
+          ],
+          "messages": [
+            "ValueError: stdin and input arguments may not both be used.",
+            "ValueError: stdin and input arguments may not both be used.",
+            "ValueError: stdin and input arguments may not both be used."
+          ]
+        }
+      },
+      {
+        "n": 6,
+        "node": "testauthor",
+        "event": "suite written",
+        "detail": "candidate 3",
+        "t": 70.6,
+        "latency_ms": 18784,
+        "tokens_in": 3557,
+        "tokens_out": 1009,
+        "extra": {
+          "model_output": "import subprocess\nimport sys\nimport pytest\n\ndef test_valid_input(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 0\n    assert \"review standup\" in process.stdout\n\ndef test_invalid_input_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"invalid 10:00\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_invalid_time_format(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:15 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:60 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_end_before_start(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"review 09:30 09:15\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lunch 12:00 13:00\\n\"\n    )\n    process = subprocess.run(\n        [sys.executable, \"-m\", \"tool\"],\n        input=input_data,\n        text=True,\n        capture_output=True,\n        stdin=subprocess.PIPE,\n    )\n    assert process.returncode == 2\n    assert process.stdout + process.stderr == \"\"\n\ndef test_duplicate_names(tmp_path):\n    input_data = (\n        \"standup 09:00 09:30\\n\"\n        \"standup 09:30 10:00\\n\"\n        \"sync 10:00 10:30\\n\"\n        \"lun",
+          "model_output_chars": 3217,
+          "model_output_truncated": true,
+          "finish_reason": "stop",
+          "sampling": {
+            "temperature": 0.5,
+            "seed": 1044
+          }
+        }
+      },
+      {
+        "n": 7,
+        "node": "testauthor",
+        "event": "empty-tool check",
+        "detail": "0/7 passed, 7 failing",
+        "t": 71.636,
+        "latency_ms": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "extra": {
+          "candidate": 3,
+          "valid": false,
+          "contained": true,
+          "stdout_only": [],
+          "pruned": {},
+          "why": "some tests error out instead of failing on an assertion",
+          "kinds": [
+            "error"
+          ],
+          "messages": [
+            "ValueError: stdin and input arguments may not both be used.",
+            "ValueError: stdin and input arguments may not both be used.",
+            "ValueError: stdin and input arguments may not both be used."
+          ]
+        }
+      },
+      {
+        "n": 8,
+        "node": "testauthor",
+        "event": "validation failed",
+        "detail": "halted: test validation exhausted candidate budget; continuing without a suite, the result will be unverified",
+        "t": 71.636,
+        "latency_ms": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "extra": {}
+      },
+      {
+        "n": 9,
+        "node": "developer",
+        "event": "initial write",
+        "detail": "3 file(s)",
+        "t": 80.551,
+        "latency_ms": 8913,
+        "tokens_in": 935,
+        "tokens_out": 413,
+        "extra": {
+          "blocked_paths": [],
+          "off_plan_paths": [],
+          "stalls": 0,
+          "sampling": {},
+          "model_output": "<<<FILE tool/__main__.py>>>\nimport sys\nfrom tool.appointment import parse_appointment, validate_appointment\nfrom tool.overlapping import find_overlapping_pairs\n\ndef main():\n    appointments = []\n    names = set()\n\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n\n        try:\n            name, start, end = parse_appointment(line)\n            if name in names:\n                sys.exit(2)\n            names.add(name)\n            validate_appointment(start, end)\n            appointments.append((name, start, end))\n        except ValueError:\n            sys.exit(2)\n\n    overlapping_pairs = find_overlapping_pairs(appointments)\n    for pair in overlapping_pairs:\n        print(f\"{pair[0]} {pair[1]}\")\n\n    if not overlapping_pairs:\n        sys.exit(2)\n\nif __name__ == \"__main__\":\n    main()\n<<<END>>>\n\n<<<FILE tool/appointment.py>>>\nfrom datetime import datetime\n\ndef parse_appointment(line):\n    parts = line.split()\n    if len(parts) != 3:\n        raise ValueError\n    name, start, end = parts\n    return name, start, end\n\ndef validate_appointment(start, end):\n    try:\n        start_time = datetime.strptime(start, \"%H:%M\")\n        end_time = datetime.strptime(end, \"%H:%M\")\n    except ValueError:\n        raise ValueError\n\n    if start_time >= end_time:\n        raise ValueError\n<<<END>>>\n\n<<<FILE tool/overlapping.py>>>\nfrom datetime import datetime\n\ndef find_overlapping_pairs(appointments):\n    overlapping_pairs = []\n    for i in range(len(appointments)):\n        for j in range(i + 1, len(appointments)):\n            name1, start1, end1 = appointments[i]\n            name2, start2, end2 = appointments[j]\n            if start1 < end2 and start2 < end1:\n                overlapping_pairs.append((name1, name2))\n    return overlapping_pairs\n<<<END>>>",
+          "model_output_chars": 1805,
+          "model_output_truncated": false,
+          "finish_reason": "stop"
+        }
+      },
+      {
+        "n": 10,
+        "node": "exit",
+        "event": "artefact written, UNVERIFIED",
+        "detail": "3 files; unverified: no test suite could be validated",
+        "t": 80.551,
+        "latency_ms": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "extra": {}
+      }
+    ],
+    "decisions": [
+      {
+        "after": 1,
+        "src": "planner",
+        "to": "testauthor",
+        "rule": "spec-ready",
+        "why": "a spec and a plan exist and the request is clear enough to build",
+        "evidence": {
+          "ambiguity": 0.0
+        }
+      },
+      {
+        "after": 8,
+        "src": "testauthor",
+        "to": "developer",
+        "rule": "oracle-unavailable",
+        "why": "no candidate suite survived validation, so the code is written without one and will be packaged as unverified",
+        "evidence": {}
+      },
+      {
+        "after": 9,
+        "src": "developer",
+        "to": "exit",
+        "rule": "no-suite-to-run",
+        "why": "there is no validated suite to run, so the code goes to packaging as unverified",
+        "evidence": {}
+      }
+    ],
+    "contained": true
+  },
+  "started": "2026-11-02 16:33:51"
+}

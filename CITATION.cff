@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+type: software
+title: "Ostracon: a multi-agent system that tries to turn a natural-language request into a tested Python command-line tool"
+authors:
+  - family-names: "Banik"
+    given-names: "Prattay"
+  - family-names: "Forster"
+    given-names: "Alexander"
+  - family-names: "Healey"
+    given-names: "Liam"
+license: MIT
+version: "1.0.0"
+abstract: >-
+  Ostracon is a multi-agent system that tries to turn a natural-language
+  request into a tested Python command-line tool, and each run ends shipped,
+  unverified or rejected. We tested whether the extra agents were worth their
+  cost, and how often those three labels were right.
+keywords:
+  - multi-agent system
+  - code generation
+  - language models
+  - software testing
+  - evaluation

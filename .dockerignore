@@ -1,0 +1,22 @@
+# the sandbox image is built from this folder; keep its build context small and free of anything private
+.git
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+results
+logs
+*.egg-info
+.env
+.claude
+.atlas
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+eval/results
+tests
+.github

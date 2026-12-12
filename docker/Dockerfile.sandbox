@@ -1,0 +1,18 @@
+# Containment for code a language model wrote.
+# Build:  docker build -t ostracon-sandbox:latest -f docker/Dockerfile.sandbox .
+#
+# The runtime flags matter as much as this file. ostracon/executor/sandbox.py runs
+# it with: --network none --memory 512m --cpus 1 --pids-limit 128
+#           --user 1000:1000 --read-only --tmpfs /tmp
+# Python and pytest are pinned because this image runs every evaluation: change the pins only
+# deliberately, never through an automatic bump.
+FROM python:3.11.17-slim
+
+RUN pip install --no-cache-dir pytest==8.4.2 \
+ && useradd -u 1000 -m runner \
+ && mkdir /work && chown runner /work
+
+USER runner
+WORKDIR /work
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+CMD ["python", "-m", "pytest", "-q", "--tb=short"]

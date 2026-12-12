@@ -1,0 +1,95 @@
+Let's start by creating the basic structure of the tool. We'll create a file `tool/__main__.py` that will handle reading input, processing the numbers, and printing the median.
+
+Here's the initial implementation:
+
+```python
+# tool/__main__.py
+
+import sys
+
+def read_numbers():
+    numbers = []
+    for line in sys.stdin:
+        line = line.strip()
+        if line:
+            try:
+                number = float(line)
+                numbers.append(number)
+            except ValueError:
+                sys.exit(4)
+    return numbers
+
+def calculate_median(numbers):
+    if not numbers:
+        sys.exit(3)
+    numbers.sort()
+    n = len(numbers)
+    mid = n // 2
+    if n % 2 == 0:
+        median = (numbers[mid - 1] + numbers[mid]) / 2
+    else:
+        median = numbers[mid]
+    return median
+
+def main():
+    numbers = read_numbers()
+    median = calculate_median(numbers)
+    print(f"{median:.0f}")
+
+if __name__ == "__main__":
+    main()
+```
+
+This code reads numbers from standard input, calculates the median, and prints it. If there are no numbers or any non-number lines, it exits with the appropriate status code.
+
+Next, let's write some tests to ensure this works as expected. We'll create a file `tests/test_tool.py`:
+
+```python
+# tests/test_tool.py
+
+import subprocess
+import sys
+
+def run_tool(input_data):
+    process = subprocess.Popen(
+        [sys.executable, "-m", "tool"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True
+    )
+    stdout, stderr = process.communicate(input=input_data)
+    return stdout, stderr, process.returncode
+
+def test_empty_input():
+    stdout, stderr, returncode = run_tool("")
+    assert stdout == ""
+    assert stderr == ""
+    assert returncode == 3
+
+def test_single_number():
+    stdout, stderr, returncode = run_tool("3\n")
+    assert stdout == "3\n"
+    assert stderr == ""
+    assert returncode == 0
+
+def test_multiple_numbers():
+    stdout, stderr, returncode = run_tool("4\n1\n3\n2\n")
+    assert stdout == "2.5\n"
+    assert stderr == ""
+    assert returncode == 0
+
+def test_non_number_input():
+    stdout, stderr, returncode = run_tool("4\n1\na\n2\n")
+    assert stdout == ""
+    assert stderr == ""
+    assert returncode == 4
+
+def test_blank_lines():
+    stdout, stderr, returncode = run_tool("4\n\n1\n\n3\n2\n")
+    assert stdout == "2.5\n"
+    assert stderr == ""
+    assert returncode == 0
+```
+
+These tests cover various scenarios, including empty input, single number, multiple numbers, non-number input, and blank lines. Let's run these tests to see if they pass.

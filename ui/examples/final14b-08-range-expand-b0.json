@@ -1,0 +1,63 @@
+{
+  "system": "ostracon",
+  "label": "Ostracon b0 \u00b7 recorded final run (qwen2.5-coder:14b)",
+  "request": "a command-line tool, run as `python -m tool SPEC`, where SPEC is a comma-separated list of items and each item is either a whole number or a range `A-B` with A not greater than B, all written with decimal digits only. The tool prints every number of every item on one line, separated by single spaces and followed by a newline, in the order the items are written, with each range expanded in ascending order and duplicates kept. If there is not exactly one argument, or SPEC has an empty item, a range with A greater than B, or any other character, the tool prints nothing to standard output and exits with status 2. Example: `1-3,5,7-9` prints `1 2 3 5 7 8 9` and `2,2` prints `2 2`.",
+  "status": "shipped",
+  "reason": "b0 one-shot",
+  "metrics": {
+    "Nodes": 1,
+    "Repairs": 0,
+    "Replans": 0,
+    "Wall time": "5.53s",
+    "Tokens": 529,
+    "Sealed tests passed": "4/4 (solved)"
+  },
+  "files": {
+    "tool/__main__.py": "import sys\n\ndef parse_item(item):\n    if '-' in item:\n        parts = item.split('-')\n        if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():\n            return None\n        start = int(parts[0])\n        end = int(parts[1])\n        if start > end:\n            return None\n        return range(start, end + 1)\n    elif item.isdigit():\n        return [int(item)]\n    else:\n        return None\n\ndef main():\n    if len(sys.argv) != 2:\n        sys.exit(2)\n    \n    spec = sys.argv[1]\n    if not spec:\n        sys.exit(2)\n    \n    items = spec.split(',')\n    numbers = []\n    \n    for item in items:\n        if not item:\n            sys.exit(2)\n        parsed = parse_item(item)\n        if parsed is None:\n            sys.exit(2)\n        numbers.extend(parsed)\n    \n    print(' '.join(map(str, numbers)))\n\nif __name__ == '__main__':\n    main()\n"
+  },
+  "tests": {},
+  "answer": "**Task:** `range-expand` (moderate). **System verdict:** shipped. **Sealed reference tests:** 4/4, solved.\n\nOne model call solved this task. B2 and B3 shipped code that fails one sealed test, so here the single call did better.",
+  "events": [
+    {
+      "step": 1,
+      "actor": "oneshot",
+      "kind": "action",
+      "title": "wrote files",
+      "detail": "tool/__main__.py",
+      "data": {
+        "tokens_in": 299,
+        "tokens_out": 230,
+        "latency_ms": 5425
+      },
+      "t": 9.67
+    }
+  ],
+  "logs": [],
+  "clarification_questions": [],
+  "settings": {
+    "rung": "b0",
+    "mode": "recorded",
+    "model": "qwen2.5-coder:14b",
+    "source": "fresh48 final run, commit 2274d5f",
+    "task": "range-expand",
+    "seed": 42
+  },
+  "raw": {
+    "rows": [
+      {
+        "n": 1,
+        "node": "oneshot",
+        "event": "wrote files",
+        "detail": "tool/__main__.py",
+        "t": 9.669,
+        "latency_ms": 5425,
+        "tokens_in": 299,
+        "tokens_out": 230,
+        "extra": {}
+      }
+    ],
+    "decisions": [],
+    "contained": true
+  },
+  "started": "2026-11-02 17:20:57"
+}

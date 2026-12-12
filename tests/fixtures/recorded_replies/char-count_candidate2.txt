@@ -1,0 +1,31 @@
+```python
+import subprocess
+import sys
+from pathlib import Path
+
+def run(*args, stdin=None, cwd=None, env=None):
+    """Run the tool as `python -m tool ARGS`; stdout and stderr come back as text."""
+    env = dict(os.environ if env is None else env)
+    env["PYTHONPATH"] = _ROOT + os.pathsep + env.get("PYTHONPATH", "")
+    return subprocess.run([sys.executable, "-m", "tool", *args], capture_output=True,
+                          text=True, input=stdin, timeout=20, cwd=cwd, env=env)
+
+def test_charcount_with_existing_file(tmp_path):
+    file_path = tmp_path / 'example.txt'
+    file_path.write_text('h\u00c3\u00a9llo\nworld')
+    result = run(str(file_path))
+    assert result.returncode == 0
+    assert '10' in result.stdout + result.stderr
+
+def test_charcount_with_non_existent_file():
+    result = run('non_existent.txt')
+    assert result.returncode == 1
+    assert 'File not found' in result.stdout + result.stderr
+
+def test_charcount_with_empty_file(tmp_path):
+    file_path = tmp_path / 'empty.txt'
+    file_path.write_text('')
+    result = run(str(file_path))
+    assert result.returncode == 0
+    assert '0' in result.stdout + result.stderr
+```

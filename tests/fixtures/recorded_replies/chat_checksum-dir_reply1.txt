@@ -1,0 +1,75 @@
+Let's start by creating the basic structure of the tool. We'll create a `tool/__main__.py` file that will handle the command-line arguments and perform the required operations.
+
+Here's the initial implementation:
+
+```python
+import hashlib
+import os
+import sys
+
+def calculate_sha256(file_path):
+    """Calculate the SHA-256 hash of a file."""
+    sha256 = hashlib.sha256()
+    with open(file_path, 'rb') as f:
+        for chunk in iter(lambda: f.read(4096), b""):
+            sha256.update(chunk)
+    return sha256.hexdigest()
+
+def process_directory(directory):
+    """Process a directory and print the SHA-256 hash of each file."""
+    for root, _, files in os.walk(directory):
+        for file in files:
+            file_path = os.path.join(root, file)
+            relative_path = os.path.relpath(file_path, directory)
+            print(f"{calculate_sha256(file_path)} {relative_path}")
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python -m tool DIR", file=sys.stderr)
+        sys.exit(2)
+    
+    directory = sys.argv[1]
+    if not os.path.isdir(directory):
+        print(f"Directory {directory} does not exist.", file=sys.stderr)
+        sys.exit(2)
+    
+    process_directory(directory)
+
+if __name__ == "__main__":
+    main()
+```
+
+This script defines a function `calculate_sha256` to compute the SHA-256 hash of a file, a function `process_directory` to walk through the directory and print the required information, and a `main` function to handle command-line arguments and error checking.
+
+Next, let's create a simple test to ensure the tool works as expected. We'll create a `tests/test_tool.py` file:
+
+```python
+import subprocess
+import os
+
+def test_tool(tmpdir):
+    # Create a temporary directory with some files
+    subdir = tmpdir.mkdir("subdir")
+    file1 = subdir.join("file1.txt")
+    file1.write("hello")
+    file2 = subdir.join("file2.txt")
+    file2.write("world")
+    
+    # Run the tool on the temporary directory
+    result = subprocess.run(["python", "-m", "tool", str(tmpdir)], capture_output=True, text=True)
+    
+    # Check the output
+    expected_output = [
+        "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 file1.txt",
+        "7d793037a0760186574b0282f2f435e770a11a470a11a470a11a470a11a470a1 file2.txt"
+    ]
+    expected_output.sort()
+    result_output = result.stdout.strip().split('\n')
+    result_output.sort()
+    
+    assert result_output == expected_output
+```
+
+This test creates a temporary directory with two files, runs the tool on it, and checks if the output matches the expected result.
+
+Now, let's run the tests to see if everything works as expected.

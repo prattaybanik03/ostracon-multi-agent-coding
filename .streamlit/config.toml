@@ -1,0 +1,39 @@
+# The console's look: warm neutrals, a calm teal accent, serif headings, rounded corners.
+# Light and dark follow the viewer's system setting (Streamlit's menu can override it).
+
+[theme]
+font = "sans-serif"
+headingFont = "serif"
+codeFont = "monospace"
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#0F766E"
+backgroundColor = "#FAF9F5"
+secondaryBackgroundColor = "#F0EEE6"
+textColor = "#1F1E1D"
+borderColor = "#E3E0D6"
+codeBackgroundColor = "#F3F1EA"
+linkColor = "#0F766E"
+
+[theme.light.sidebar]
+backgroundColor = "#F2F0E9"
+secondaryBackgroundColor = "#E8E5DB"
+
+[theme.dark]
+primaryColor = "#2DD4BF"
+backgroundColor = "#262624"
+secondaryBackgroundColor = "#30302E"
+textColor = "#ECEAE3"
+borderColor = "#3D3D3A"
+codeBackgroundColor = "#1F1F1D"
+linkColor = "#2DD4BF"
+
+[theme.dark.sidebar]
+backgroundColor = "#1F1F1D"
+secondaryBackgroundColor = "#2A2A28"
+
+[client]
+toolbarMode = "minimal"

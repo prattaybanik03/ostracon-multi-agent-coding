@@ -1,0 +1,85 @@
+Let's start by creating the basic structure of the tool. We'll create a file `tool/__main__.py` that will handle the command-line arguments and read the CSV file.
+
+```python
+import sys
+import csv
+import json
+
+def read_csv_to_json(file_path):
+    try:
+        with open(file_path, 'r') as file:
+            reader = csv.DictReader(file)
+            data = [row for row in reader if row]
+            return json.dumps(data, indent=4)
+    except FileNotFoundError:
+        sys.exit(2)
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Usage: python -m tool FILE")
+        sys.exit(2)
+    
+    file_path = sys.argv[1]
+    json_output = read_csv_to_json(file_path)
+    if json_output:
+        print(json_output)
+```
+
+This script reads a CSV file, converts it to a JSON array, and prints it. If the file is not found, it exits with status 2.
+
+Let's create a simple test to ensure this works as expected. We'll create a file `tests/test_tool.py`.
+
+```python
+import subprocess
+import os
+
+def test_read_csv_to_json():
+    # Create a temporary CSV file
+    csv_content = """name,age
+ann,30
+bob,25"""
+    with open("temp.csv", "w") as file:
+        file.write(csv_content)
+    
+    # Run the tool
+    result = subprocess.run(["python", "-m", "tool", "temp.csv"], capture_output=True, text=True)
+    
+    # Check the output
+    expected_output = '[\n    {\n        "name": "ann",\n        "age": "30"\n    },\n    {\n        "name": "bob",\n        "age": "25"\n    }\n]'
+    assert result.stdout == expected_output
+    assert result.returncode == 0
+    
+    # Clean up
+    os.remove("temp.csv")
+
+def test_read_csv_to_json_empty_file():
+    # Create a temporary empty CSV file
+    with open("temp.csv", "w") as file:
+        pass
+    
+    # Run the tool
+    result = subprocess.run(["python", "-m", "tool", "temp.csv"], capture_output=True, text=True)
+    
+    # Check the output
+    expected_output = '[]\n'
+    assert result.stdout == expected_output
+    assert result.returncode == 0
+    
+    # Clean up
+    os.remove("temp.csv")
+
+def test_read_csv_to_json_nonexistent_file():
+    # Run the tool with a non-existent file
+    result = subprocess.run(["python", "-m", "tool", "nonexistent.csv"], capture_output=True, text=True)
+    
+    # Check the output
+    assert result.stdout == ''
+    assert result.returncode == 2
+```
+
+This test suite includes three tests:
+1. Reading a CSV file with data.
+2. Reading an empty CSV file.
+3. Reading a non-existent file.
+
+Let's run the tests to see if they pass.

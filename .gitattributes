@@ -1,0 +1,8 @@
+# The task set is hashed (its SHA-256 is recorded in eval/results/final_fresh48.json), so it must be
+# byte-identical on every machine.
+eval/tasks/*.json text eol=lf
+# The final run's results are kept byte for byte as they were written.
+eval/results/** -text
+# the results figure and its script are compared byte for byte by --check, so keep them LF everywhere
+docs/img/*.svg text eol=lf
+docs/img/*.py text eol=lf

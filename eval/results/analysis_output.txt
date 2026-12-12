@@ -1,0 +1,33 @@
+solved per rung
+  b0 17 / 48
+  b2 12 / 48
+  b3 13 / 48
+paired (only first, only second, exact two-sided McNemar p)
+  b3 vs b2 (1, 0, 1.0)
+  b3 vs b0 (2, 6, 0.2890625)
+  b2 vs b0 (1, 6, 0.125)
+per tier (solved/total)
+  simple {'b0': '4/8', 'b2': '4/8', 'b3': '4/8'}
+  moderate {'b0': '8/16', 'b2': '6/16', 'b3': '6/16'}
+  difficult {'b0': '3/12', 'b2': '1/12', 'b3': '2/12'}
+  edge {'b0': '2/12', 'b2': '1/12', 'b3': '1/12'}
+P(solved | verdict)
+  b0 {'shipped': '17/48'}
+  b2 {'reject': '0/15', 'shipped': '4/17', 'unverified': '8/16'}
+  b3 {'reject': '0/13', 'shipped': '6/21', 'unverified': '7/14'}
+halt reasons
+  b0 {'b0 one-shot': 48}
+  b2 {'halted: review rejected and this rung ca': 15, 'unverified: no test suite could be valid': 16, 'shipped': 17}
+  b3 {'halted: oscillation, identical failure f': 12, 'shipped': 21, 'unverified: no test suite could be valid': 14, 'halted: repair budget exhausted': 1}
+mean cost per run
+  b0 tokens 512.8 wall_s 5.4 repairs 0.0 replans 0.0
+  b2 tokens 6452.7 wall_s 35.2 repairs 0.0 replans 0.0
+  b3 tokens 12064.9 wall_s 73.5 repairs 2.2 replans 0.6
+tasks B0 solved and B2 did not
+  csv-row shipped | shipped | ref 4 / 6
+  min-max reject | halted: review rejected and this rung cannot repla | ref 3 / 4
+  range-expand shipped | shipped | ref 3 / 4
+  rle-codec shipped | shipped | ref 7 / 9
+  rot-n reject | halted: review rejected and this rung cannot repla | ref 0 / 5
+  topo-sort shipped | shipped | ref 5 / 8
+rejected runs whose code passed every reference test: 0
